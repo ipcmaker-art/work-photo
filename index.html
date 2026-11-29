@@ -604,6 +604,10 @@
   .rec-ledger th,.rec-ledger td{border-bottom:1px solid #e6f7f4; padding:6px 7px; text-align:center; white-space:nowrap;}
   .rec-ledger th{background:#f0fdfa; color:#0f766e; font-weight:800; font-size:11px;}
   .rec-ledger td.left{text-align:left; white-space:normal; min-width:90px;}
+  /* 🧾 상호 열은 한 줄 고정 — 넘치면 글자를 줄이고, 그래도 넘치면 …으로 자른다 */
+  .rec-ledger td.vendor{white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:140px;}
+  .rec-ledger td.vendor.sm{font-size:11px;}
+  .rec-ledger td.vendor.xs{font-size:10px;}
   .rec-ledger td.num{text-align:right; font-variant-numeric:tabular-nums;}
   .rec-ledger tr.total td{background:#f0fdfa; font-weight:800; color:#0f766e; border-bottom:0;}
 
@@ -655,23 +659,27 @@
   .sp-bar button.primary{background:var(--brand); color:#fff;}
   .sp-paper{
     width:190mm; max-width:calc(100vw - 20px); margin:14px auto 40px; background:#fff; padding:10mm; border-radius:2px;
-    box-shadow:0 6px 24px rgba(16,24,40,.14); font-size:10pt; line-height:1.45;
+    box-shadow:0 6px 24px rgba(16,24,40,.14); font-size:10pt; line-height:1.2;
   }
-  .sp-paper h1{font-size:20pt; margin:0 0 10pt; font-weight:800; letter-spacing:-.5px;}
-  .sp-card{border:1px solid #595959; margin:0 0 6mm; break-inside:avoid; page-break-inside:avoid;}
-  .sp-card .head{background:#faf7f0; border-bottom:1px solid #595959; padding:2.2mm 3mm; font-size:12pt; font-weight:800;}
+  .sp-paper h1{font-size:20pt; margin:0 0 6pt; font-weight:800; letter-spacing:-.5px; line-height:1.15;}
+  .sp-card{border:1px solid #595959; margin:0 0 3.5mm; break-inside:avoid; page-break-inside:avoid; line-height:1.2;}
+  .sp-card .head{background:#faf7f0; border-bottom:1px solid #595959; padding:1.2mm 2.5mm; font-size:12pt; font-weight:800; line-height:1.2;}
   .sp-card .head .author{font-size:10pt; font-weight:500; color:#4b5563; margin-left:6pt;}
-  .sp-card .line{padding:1.6mm 3mm; border-bottom:1px solid #d9d9d9; font-size:10pt; white-space:pre-wrap; word-break:break-word;}
+  .sp-card .line{padding:.9mm 2.5mm; border-bottom:1px solid #d9d9d9; font-size:10pt; line-height:1.25; white-space:pre-wrap; word-break:break-word;}
   .sp-card .line:last-child{border-bottom:0;}
   .sp-card .line b{font-weight:800; color:#101828;}
   .sp-card .three{display:grid; grid-template-columns:1fr 1fr 1fr; gap:0; border-bottom:1px solid #d9d9d9;}
-  .sp-card .three div{padding:1.6mm 3mm; border-right:1px solid #d9d9d9; font-size:10pt;}
+  .sp-card .three div{padding:.9mm 2.5mm; border-right:1px solid #d9d9d9; font-size:10pt; line-height:1.25;}
   .sp-card .three div:last-child{border-right:0;}
-  .sp-exp{width:calc(100% - 6mm); margin:1mm 3mm 2mm; border-collapse:collapse; font-size:9pt;}
-  .sp-exp th,.sp-exp td{border:1px solid #b0b7c3; padding:1mm 1.2mm;}
-  .sp-exp th{background:#eef4ff; font-weight:800; font-size:8.5pt;}
+  .sp-exp{width:calc(100% - 5mm); margin:.5mm 2.5mm 1mm; border-collapse:collapse; font-size:8.5pt; table-layout:fixed; line-height:1.15;}
+  .sp-exp th,.sp-exp td{border:1px solid #b0b7c3; padding:.45mm .9mm; line-height:1.15;}
+  .sp-exp th{background:#eef4ff; font-weight:800; font-size:8pt;}
   .sp-exp td.num{text-align:right; font-variant-numeric:tabular-nums;}
   .sp-exp tr.total td{background:#f0fdfa; font-weight:800; color:#0f766e;}
+  /* 🧾 상호 열은 한 줄 고정 — 칸을 넘으면 두 줄로 내리지 않고 글자를 줄이고, 그래도 넘치면 자른다 */
+  .sp-exp td.vendor{white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-size:8.5pt;}
+  .sp-exp td.vendor.sm{font-size:7.5pt;}
+  .sp-exp td.vendor.xs{font-size:6.5pt; letter-spacing:-.2px;}
 
   /* ⑤ PC(960px 이상) — 폭 1200~1360px, 달력과 날짜 상세 좌우 배치, 넓은 모달 */
   @media (min-width:960px){
@@ -1412,6 +1420,7 @@
   var IS_REMOTE = !IS_GAS && !IS_PREVIEW && !!APPS_SCRIPT_URL;
   var REMOTE_TIMEOUT = 90000;          // 조회 응답 대기 (ms)
   var REMOTE_UPLOAD_TIMEOUT = 240000;  // 사진 등록·워드 출력 대기 (ms)
+  var APP_VERSION = 'v51';  // 화면 버전 — 배포할 때마다 올린다 (v51: 지출통합·줄간격·상호 한 줄)
   // 사진 장수 제한 없음 (2026-11-27 지시: "제한은 없애") — 파일 한 장 크기만 본다
   var MAX_FILE_MB = 25;
   var PHOTO_W = 800;        // 저장할 사진 가로(픽셀) — v30: 업로드 속도를 위해 800×600 으로 줄였다
@@ -6133,15 +6142,30 @@
     });
     return has ? sum : null;
   }
+  /** 상호 길이에 맞춰 글자를 한 단계씩 줄인다 — 칸을 넘어도 두 줄로 내리지 않는다 (v51) */
+  function vendorFitClass_(text) {
+    var s = String(text == null ? '' : text).replace(/\s+/g, ' ').trim();
+    var w = 0;
+    for (var i = 0; i < s.length; i++) w += s.charCodeAt(i) > 255 ? 1 : 0.55;
+    if (w <= 12) return '';
+    if (w <= 16) return 'sm';
+    return 'xs';
+  }
   /** 🖥️ 화면출력용 — 상호 | 상품명 | 단위 | 수량 | 단가 | 합계 + 총합계 */
   function ledgerTableHtml_(rows) {
     rows = rows || [];
     if (!rows.length) return '';
-    var html = '<table class="sp-exp"><tr><th>상호</th><th>상품명</th><th>단위</th><th>수량</th><th>단가</th><th>합계</th></tr>';
+    var html = '<table class="sp-exp"><colgroup>' +
+      '<col style="width:24%"><col style="width:27%"><col style="width:8%">' +
+      '<col style="width:8%"><col style="width:16%"><col style="width:17%">' +
+      '</colgroup>' +
+      '<tr><th>상호</th><th>상품명</th><th>단위</th><th>수량</th><th>단가</th><th>합계</th></tr>';
     rows.forEach(function (row) {
       var amount = ledgerAmount_(row);
+      var vendor = String(row.vendor == null ? '' : row.vendor);
+      var vClass = ('vendor ' + vendorFitClass_(vendor)).trim();
       html += '<tr>' +
-        '<td>' + spEsc_(row.vendor || '') + '</td>' +
+        '<td class="' + vClass + '" title="' + spEsc_(vendor) + '">' + spEsc_(vendor) + '</td>' +
         '<td>' + spEsc_(row.product || '') + '</td>' +
         '<td class="num">' + spEsc_(row.unit || '') + '</td>' +
         '<td class="num">' + spEsc_(row.qty || '') + '</td>' +
@@ -6167,12 +6191,14 @@
     (rows || []).forEach(function (row) {
       var amount = ledgerAmount_(row);
       var tr = document.createElement('tr');
-      [['left', row.vendor || ''], ['left', row.product || ''], ['', row.unit || ''],
+      var vendor = String(row.vendor == null ? '' : row.vendor);
+      [['left vendor ' + vendorFitClass_(vendor), vendor, vendor], ['left', row.product || ''], ['', row.unit || ''],
        ['num', row.qty || ''], ['num', ledgerMoney_(row.price)],
        ['num', amount == null ? '' : ledgerMoney_(amount)]].forEach(function (cell) {
         var td = document.createElement('td');
-        if (cell[0]) td.className = cell[0];
+        if (cell[0]) td.className = cell[0].trim();
         td.textContent = String(cell[1] == null ? '' : cell[1]);
+        if (cell[2] != null) td.title = String(cell[2]);
         tr.appendChild(td);
       });
       table.appendChild(tr);
@@ -6202,15 +6228,21 @@
       var ar = String(a.registeredAt || ''), br = String(b.registeredAt || '');
       return ar < br ? -1 : (ar > br ? 1 : 0);
     });
+    // 🧾 v51: 같은 날짜·같은 지점 업무일지가 여러 건이면 지출내역(영수증 장부) 표는
+    //   그 묶음의 **첫 카드에 딱 한 번**만 넣는다 (워드 일지출력도 같은 기준).
+    var ledgerShown = {};
     var html = '<h1>' + spEsc_(title) + '</h1>';
     sorted.forEach(function (r) {
       var wd = WEEKDAY[weekdayOf(r.date)] || '';
       var head = esc(r.date || '') + (wd ? ' (' + wd + ')' : '') + '  ' + esc(String(r.branch || '').trim() || '(지점 미지정)');
       var author = String(r.author || '').trim();
+      var ledgerKey = String(r.date || '') + '\u0001' + String(r.branch || '').replace(/\s+/g, '');
+      var showLedger = !ledgerShown[ledgerKey];
+      ledgerShown[ledgerKey] = true;
       html += '<div class="sp-card">' +
         '<div class="head">' + head + (author ? '<span class="author">(작성: ' + esc(author) + ')</span>' : '') + '</div>' +
         '<div class="line"><b>작업내용:</b> ' + esc(singleLineMemo(r.memo) || '-') + '</div>' +
-        ((r.ledgerRows && r.ledgerRows.length) ? '<div class="line"><b>지출내역</b>' + ledgerTableHtml_(r.ledgerRows) + '</div>' : '') +
+        ((showLedger && r.ledgerRows && r.ledgerRows.length) ? '<div class="line"><b>지출내역</b>' + ledgerTableHtml_(r.ledgerRows) + '</div>' : '') +
         '<div class="line"><b>소요자재:</b> ' + esc(String(r.materials || '').trim() || '-') + '</div>' +
         '<div class="three">' +
           '<div><b>작업인원:</b> ' + esc(String(r.workPeople || '').trim() || '-') + '</div>' +
