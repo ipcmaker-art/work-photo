@@ -219,12 +219,6 @@
   .record-author{font-size:13px; color:#344054; font-weight:600;}
   .record-time{margin-left:auto; font-size:11.5px; color:#98a2b3;}
   .record-memo{margin:8px 0 0; font-size:14px; color:#344054; white-space:pre-wrap; word-break:break-word;}
-  /* 🧾 지출내역·영수증 (v46) */
-  .rec-expenses{color:#0f766e; font-size:13px; background:#f0fdfa; border:1px solid #ccfbf1; border-radius:8px; padding:6px 8px;}
-  .rec-expense-sum{display:inline-block; margin-top:7px; font-size:11.5px; font-weight:800; color:#0f766e; background:#f0fdfa; border:1px solid #ccfbf1; border-radius:999px; padding:2px 9px;}
-  .thumbs.receipts{margin-top:6px; grid-template-columns:repeat(auto-fill,minmax(66px,1fr));}
-  .thumbs-label{display:block; margin:10px 0 0; font-size:11.5px; font-weight:800; color:#0f766e;}
-  .thumbs .receipt-thumb img{border:1px solid #ccfbf1;}
   .thumbs{display:grid; grid-template-columns:repeat(auto-fill,minmax(86px,1fr)); gap:6px; margin-top:10px;}
   .thumb{
     position:relative; padding:0; border-radius:10px; overflow:hidden; background:#eef1f5; aspect-ratio:1/1; min-height:84px;
@@ -478,8 +472,6 @@
   .staff-row .who .rl{font-size:10.5px; color:var(--muted);}
   .staff-row .rl.admin{color:#1d4ed8; font-weight:800;}
   .staff-row .rl.super{color:#7c3aed; font-weight:800;}
-  .photo-item.receipt{background:#f0fdfa;}
-  .photo-item.receipt .badge-size{background:rgba(15,118,110,.85);}
   .staff-row .act{display:flex; gap:4px; flex:0 0 auto;}
   .staff-row .act button{
     padding:5px 8px; border-radius:8px; font-size:11.5px; font-weight:700;
@@ -583,7 +575,7 @@
 
   /* ================================================================
    * v49 (2026-11-28)
-   *   ① 🧾 지출내역 표 (품명 | 수량 | 금액 | 합계 + 총합계)
+   *   ① 🧾 지출내역 표 (일지출력 — 영수증 장부)
    *   ② 🖥️ 화면출력 · 📋 업무일지 상세 보기 창
    *   ③ 🏷️ 지점 관리 목록 (직원 관리처럼)
    *   ④ 📷 공사완료 업무일지 등록 영역 — 은은한 파란 바탕 + 입력칸 흰색
@@ -603,36 +595,17 @@
   #writeForm textarea:focus{background:#ffffff; border-color:var(--brand);}
   .write-actions{margin-top:12px;}
 
-  /* ① 🧾 지출내역 표 */
-  .exp-table{border:1px solid #cfe0f6; border-radius:12px; overflow:hidden; background:#fff;}
-  .exp-head,.exp-row{display:grid; grid-template-columns:minmax(0,1fr) 58px 92px 92px 30px; gap:0; align-items:center;}
-  .exp-head{background:#eef4ff; border-bottom:1px solid #dbe5ff;}
-  .exp-head span{font-size:11px; font-weight:800; color:#344054; padding:6px 5px; text-align:center;}
-  .exp-head span:first-child{text-align:left; padding-left:9px;}
-  .exp-row{border-bottom:1px solid #eef2f7;}
-  .exp-row:last-child{border-bottom:0;}
-  .exp-row input{
-    width:100%; border:0; border-right:1px solid #eef2f7; border-radius:0; background:#fff;
-    padding:9px 6px; font-size:13px; min-height:38px; text-align:center;
-  }
-  .exp-row input.name{text-align:left; padding-left:9px;}
-  .exp-row input:focus{background:#f8fbff; box-shadow:inset 0 0 0 1px var(--brand);}
-  .exp-row .sum{font-size:13px; font-weight:700; color:#0f766e; text-align:right; padding:0 7px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
-  .exp-row .del{width:26px; height:26px; margin:0 auto; border-radius:50%; background:#fef3f2; color:#b42318; font-size:12px; font-weight:800; line-height:1;}
-  .exp-total{display:flex; align-items:center; justify-content:space-between; gap:8px; background:#f0fdfa; border-top:1px solid #ccfbf1; padding:9px 10px;}
-  .exp-total b{font-size:13px; color:#0f766e;}
-  .exp-total .amount{font-size:15px; font-weight:800; color:#0f766e; letter-spacing:-.3px;}
-  .exp-add{margin-top:8px; width:100%; padding:9px; border-radius:10px; border:1px dashed #b8c6e6; background:#f8faff; color:var(--brand); font-weight:800; font-size:12.5px;}
-  .exp-empty{padding:12px 10px; font-size:12.5px; color:var(--muted); text-align:center;}
+  /* 🧾 지출 한 줄 요약 (카드) */
+  .rec-expense-sum{display:inline-block; margin-top:7px; font-size:11.5px; font-weight:800; color:#0f766e; background:#f0fdfa; border:1px solid #ccfbf1; border-radius:999px; padding:2px 9px;}
 
-  /* 지출내역 — 상세 보기(읽기 전용) 표 */
-  .exp-view{border:1px solid #ccfbf1; border-radius:10px; overflow:hidden; background:#fff; margin-top:8px;}
-  .exp-view table{width:100%; border-collapse:collapse; font-size:12px;}
-  .exp-view th,.exp-view td{border-bottom:1px solid #e6f7f4; padding:6px 7px; text-align:center;}
-  .exp-view th{background:#f0fdfa; color:#0f766e; font-weight:800; font-size:11px;}
-  .exp-view td.name{text-align:left;}
-  .exp-view td.num{text-align:right; font-variant-numeric:tabular-nums;}
-  .exp-view tr.total td{background:#f0fdfa; font-weight:800; color:#0f766e; border-bottom:0;}
+  /* 🧾 상세 보기 — 영수증 장부 지출내역 표 */
+  .rec-ledger{border:1px solid #ccfbf1; border-radius:10px; overflow:auto; background:#fff; -webkit-overflow-scrolling:touch;}
+  .rec-ledger table{width:100%; border-collapse:collapse; font-size:12px;}
+  .rec-ledger th,.rec-ledger td{border-bottom:1px solid #e6f7f4; padding:6px 7px; text-align:center; white-space:nowrap;}
+  .rec-ledger th{background:#f0fdfa; color:#0f766e; font-weight:800; font-size:11px;}
+  .rec-ledger td.left{text-align:left; white-space:normal; min-width:90px;}
+  .rec-ledger td.num{text-align:right; font-variant-numeric:tabular-nums;}
+  .rec-ledger tr.total td{background:#f0fdfa; font-weight:800; color:#0f766e; border-bottom:0;}
 
   /* ② 📋 업무일지 상세 보기 — 누르면 열리는 전체 보기 */
   #recordModal{position:fixed; inset:0; background:rgba(16,24,40,.5); z-index:118; display:flex; align-items:flex-end; justify-content:center;}
@@ -641,7 +614,7 @@
   .rec-block{margin-top:14px;}
   .rec-block-title{font-size:12px; font-weight:800; color:#475467; margin:0 0 6px;}
   .rec-photos{display:grid; grid-template-columns:repeat(auto-fill,minmax(84px,1fr)); gap:6px;}
-  /* 사진 칸은 너무 커지지 않게 (넓은 모달에서 영수증이 화면을 덮지 않도록) */
+  /* 사진 칸은 넓은 모달에서 너무 커지지 않게 */
   @media (min-width:640px){ .rec-photos{grid-template-columns:repeat(auto-fill,140px); justify-content:start;} }
   .day-record{cursor:pointer; transition:border-color .12s, background .12s;}
   .day-record:hover{border-color:#c7d7fe; background:#fbfdff;}
@@ -694,10 +667,10 @@
   .sp-card .three{display:grid; grid-template-columns:1fr 1fr 1fr; gap:0; border-bottom:1px solid #d9d9d9;}
   .sp-card .three div{padding:1.6mm 3mm; border-right:1px solid #d9d9d9; font-size:10pt;}
   .sp-card .three div:last-child{border-right:0;}
-  .sp-exp{width:calc(100% - 6mm); margin:1mm 3mm 2mm; border-collapse:collapse; font-size:9.5pt;}
-  .sp-exp th,.sp-exp td{border:1px solid #b0b7c3; padding:1mm 1.5mm;}
-  .sp-exp th{background:#eef4ff; font-weight:800;}
-  .sp-exp td.num{text-align:right;}
+  .sp-exp{width:calc(100% - 6mm); margin:1mm 3mm 2mm; border-collapse:collapse; font-size:9pt;}
+  .sp-exp th,.sp-exp td{border:1px solid #b0b7c3; padding:1mm 1.2mm;}
+  .sp-exp th{background:#eef4ff; font-weight:800; font-size:8.5pt;}
+  .sp-exp td.num{text-align:right; font-variant-numeric:tabular-nums;}
   .sp-exp tr.total td{background:#f0fdfa; font-weight:800; color:#0f766e;}
 
   /* ⑤ PC(960px 이상) — 폭 1200~1360px, 달력과 날짜 상세 좌우 배치, 넓은 모달 */
@@ -746,7 +719,6 @@
     #workModal .modal-card{max-width:760px;}
     .photo-grid{grid-template-columns:repeat(auto-fill,minmax(96px,1fr));}
     .rec-photos{grid-template-columns:repeat(auto-fill,140px); justify-content:start;}
-    .exp-head,.exp-row{grid-template-columns:minmax(0,1fr) 70px 110px 110px 34px;}
   }
   @media print{
     .app, #loginScreen, #toast, #upBar, #loading, #lightbox,
@@ -821,14 +793,6 @@
     /* v49 — 새 영역도 어두운 화면에 맞춘다 (입력칸은 지시대로 흰색 유지) */
     .write-card{background:#151d2e; border-color:#26355a;}
     .write-card .card{background:#181b21; border-color:#2a3350;}
-    .exp-head{background:#1d2740; border-color:#2a3350;}
-    .exp-row input{background:#12151b; border-color:#232a38; color:#f2f4f7;}
-    .exp-row input:focus{background:#151922;}
-    .exp-table{background:#181b21; border-color:#2a3350;}
-    .exp-total{background:#12312a; border-color:#1f4a40;}
-    .exp-add{background:#131a29; border-color:#2f4370; color:#93b4ff;}
-    .exp-view{background:#181b21; border-color:#1f4a40;}
-    .exp-view th{background:#12312a;}
     .branch-add input{background:#12151b; border-color:#2a2f3a; color:#f2f4f7;}
     .branch-row .nm{color:#e4e7ec;}
     .branch-row .act button{background:#232833; color:#e4e7ec; border-color:#2a2f3a;}
@@ -955,31 +919,6 @@
             </div>
           </div>
 
-          <div class="card">
-            <div class="field" style="margin:0">
-              <div class="label"><span>📄 영수증 사진</span><span class="optional">선택 · 여러 장 가능</span></div>
-              <div class="photo-actions">
-                <label class="picker" id="receiptPickLabel">
-                  <span>📄 영수증 찍기 / 올리기</span>
-                  <input type="file" id="receiptInput" accept="image/*" multiple hidden>
-                </label>
-              </div>
-              <div class="photo-grid" id="receiptGrid"></div>
-              <div class="summary" id="receiptSummary">영수증 없이도 등록할 수 있습니다.</div>
-              <div class="hint">영수증은 글씨가 보이도록 <b>워터마크 없이 2000px</b> 로 선명하게 따로 저장합니다. 사진을 올리면 품명·수량·금액을 지출내역 표에 자동으로 적어 줍니다.</div>
-            </div>
-          </div>
-
-          <!-- 🧾 지출내역 — v49: 영수증 사진 바로 아래에 표로 (품명 | 수량 | 금액 | 합계 + 총합계) -->
-          <div class="card expense-card" id="expenseCard">
-            <div class="field" style="margin:0">
-              <div class="label"><span>지출내역</span><span class="optional">선택</span></div>
-              <div class="exp-table" id="expenseTable"></div>
-              <button type="button" class="exp-add" id="expenseAddBtn">+ 항목 추가</button>
-              <div class="summary" id="expenseSummary">지출 항목이 없습니다. 영수증을 올리거나 [+ 항목 추가]로 직접 적을 수 있습니다.</div>
-              <div class="hint"><b>금액은 단가</b>입니다. 합계 = 수량 × 금액 이고, 맨 아래 <b>총합계</b> 는 합계의 합입니다. 비워 두어도 등록됩니다.</div>
-            </div>
-          </div>
           </div>
           </div>
 
@@ -1280,23 +1219,6 @@
       </label>
       <div class="hint">사진의 ✕ 를 누르면 그 사진이 이 기록에서 빠집니다(드라이브 휴지통으로 이동). 새로 추가한 사진은 자동으로 <b>가로 800 × 세로 600픽셀</b> JPEG로 변환하고 오른쪽 아래에 <b>날짜 · 지점명</b>을 박아 저장합니다.</div>
     </div>
-    <div class="field">
-      <div class="label"><span>📄 영수증 사진</span><span class="optional">선택 · 0장 가능</span></div>
-      <div class="photo-grid" id="editReceiptGrid"></div>
-      <div class="summary" id="editReceiptSummary">영수증 없이도 저장됩니다.</div>
-      <label class="picker" id="editReceiptPickLabel" style="margin-top:10px">
-        <span>📄 영수증 추가</span>
-        <input type="file" id="editReceiptInput" accept="image/*" multiple hidden>
-      </label>
-      <div class="hint">영수증은 워터마크 없이 2000px 로 선명하게 저장하고, 품명·수량·금액을 지출내역 표에 읽어 채웁니다.</div>
-    </div>
-    <!-- 🧾 지출내역 표 — v49: 영수증 사진 바로 아래 -->
-    <div class="field wide" id="editExpenseField">
-      <div class="label"><span>지출내역</span><span class="optional">선택</span></div>
-      <div class="exp-table" id="editExpenseTable"></div>
-      <button type="button" class="exp-add" id="editExpenseAddBtn">+ 항목 추가</button>
-      <div class="summary" id="editExpenseSummary">지출 항목이 없습니다.</div>
-    </div>
     <div class="edit-actions">
       <button type="button" class="btn-ghost" id="editCancel">취소</button>
       <button type="button" class="btn-primary" id="editSave">💾 수정 저장</button>
@@ -1343,7 +1265,7 @@
       <h2 id="printTitle">📄 공사완료 업무일지 출력</h2>
       <button type="button" class="modal-close" id="printClose" aria-label="닫기">✕</button>
     </div>
-    <div class="edit-meta">고른 지점·기간의 업무일지만 <b>1일부터 날짜 순서(오름차순)</b>로 워드(.docx)에 담습니다.<br>워드 없이 화면에 펼쳐 보거나 바로 인쇄하려면 <b>[🖥️ 화면출력]</b>을 누르세요.<br>첫 줄(날짜·지점·작성자) 바탕은 날짜가 바뀔 때마다 <b>아이보리 ↔ 연회색</b>으로 번갈아 나갑니다. 사진 없이 <b>건마다 상자(카드)</b>로 나가고, 상자마다 날짜·지점(12pt) → 작업내용 → 지출내역 표(총합계) → 소요자재 → 작업인원 | 작업시간 | 노무비(10pt) 순서입니다.</div>
+    <div class="edit-meta">고른 지점·기간의 업무일지만 <b>1일부터 날짜 순서(오름차순)</b>로 워드(.docx)에 담습니다.<br>워드 없이 화면에 펼쳐 보거나 바로 인쇄하려면 <b>[🖥️ 화면출력]</b>을 누르세요.<br>첫 줄(날짜·지점·작성자) 바탕은 날짜가 바뀔 때마다 <b>아이보리 ↔ 연회색</b>으로 번갈아 나갑니다. 사진 없이 <b>건마다 상자(카드)</b>로 나가고, 상자마다 날짜·지점(12pt) → 작업내용 → 소요자재 → 작업인원 | 작업시간 | 노무비(10pt) 순서입니다.</div>
     <div class="field">
       <div class="label"><span>기간</span><span class="optional">시작일 ~ 종료일</span></div>
       <div class="filter-grid">
@@ -1495,7 +1417,6 @@
   var PHOTO_W = 800;        // 저장할 사진 가로(픽셀) — v30: 업로드 속도를 위해 800×600 으로 줄였다
   var PHOTO_H = 600;        // 저장할 사진 세로(픽셀)
   var PHOTO_QUALITY = 0.7;  // JPEG 품질(선명도와 업로드 속도의 절충) — 6×4cm 인쇄에는 충분하다
-  var RECEIPT_QUALITY = 0.88; // 🧾 영수증은 글씨가 보여야 해서 더 선명하게 (v48: 0.85 → 0.88)
   var DEFAULT_BRANCHES = ['진천점', '월성점', '본리점', '중리점', '봉무점'];
   var WEEKDAY = ['일', '월', '화', '수', '목', '금', '토'];
 
@@ -1520,8 +1441,6 @@
     listSearched: false,  // 🔍 조회하기를 눌러 내역을 불러왔는지 (누르기 전에는 사진을 보여 주지 않는다)
     lightbox: { photos: [], index: 0, meta: '' },
     recordView: null,    // 📋 상세 보기 중인 기록 (v49)
-    expenseRows: [],     // 🧾 등록 폼의 지출내역 표 행들 (v49)
-    submitQueued: false, // 📄 영수증 글씨를 읽는 동안 누른 [등록하기] — 읽기가 끝나면 이어서 저장
     edit: null,          // 수정 중인 기록 { record, keep:[기존 사진], newPhotos:[], saving }
     // 매장 요청 카드에서 [📷 작업완료(사진등록)]으로 넘어온 요청 { id, date, branch, task }
     prefill: null,
@@ -1655,8 +1574,8 @@
     return { read: read, write: write, clear: clear, nowMs: nowMs };
   })();
 
-  function bundleCacheKey(month, branch) { return 'workphoto.cache.bundle.v2|' + month + '|' + (branch || '전체'); }
-  function dayCacheKey(date, branch) { return 'workphoto.cache.day.v2|' + date + '|' + (branch || '전체'); }
+  function bundleCacheKey(month, branch) { return 'workphoto.cache.bundle.v3|' + month + '|' + (branch || '전체'); }
+  function dayCacheKey(date, branch) { return 'workphoto.cache.day.v3|' + date + '|' + (branch || '전체'); }
 
   // 테스트·진단용: 어떤 API 를 불렀는지 남긴다 (화면 동작에는 영향 없음)
   function noteApiCall(name) {
@@ -1881,13 +1800,6 @@
       if (IS_GAS) return gasCall('attachPhotoIds', withToken(payload || {}));
       if (IS_REMOTE) return remotePost(withAction('attachPhotoIds', withToken(payload || {})), REMOTE_UPLOAD_TIMEOUT);
       return mockAttachPhotoIds(payload || {});
-    },
-    // 🧾 영수증 자동 텍스트 변환 (서버의 Gemini Vision) — 키가 없으면 code:'no-key'
-    //   (v37 교훈: 여기를 빼면 GitHub Pages 에서만 영수증 자동 채움이 죽는다)
-    readReceipt: function (payload) {
-      if (IS_GAS) return gasCall('readReceipt', withToken(payload || {}));
-      if (IS_REMOTE) return remotePost(withAction('readReceipt', withToken(payload || {})), REMOTE_UPLOAD_TIMEOUT);
-      return mockReadReceipt(payload || {});
     },
     list: function (filters) {
       if (IS_GAS) return gasCall('getWorkLogs', withToken(filters));
@@ -2311,10 +2223,6 @@
         workHours: payload.workHours || '',
         materials: payload.materials || '',
         laborCost: formatLaborInput(payload.laborCost || ''),
-        // 🧾 지출내역 (영수증 사진은 저장 뒤 attach 로 붙는다)
-        expenses: String(payload.expenses || '').trim(),
-        receiptCount: 0,
-        receipts: [],
         photoCount: photos.length,
         photos: photos
       };
@@ -2387,12 +2295,6 @@
         });
       });
       hit.photoCount = hit.photos.length;
-      if (target === 'receipt') {          // 🧾 영수증은 따로 센다
-        hit.receipts = (hit.receipts || []).concat(
-          locals.map(function (src, i) { return { id: 'local-up-' + now + '-' + i, thumb: src, original: src, view: src, download: src }; })
-        );
-        hit.receiptCount = hit.receipts.length;
-      }
       store.set(key, list);
       return {
         ok: true, target: target, id: id, saved: locals.length,
@@ -2437,30 +2339,12 @@
     var photos = files.map(function (f, i) {
       return { thumb: demo, original: demo, view: demo, download: demo, id: 'drive-' + (f.id || i) };
     });
-    if (payload.target === 'receipt') {       // 🧾 영수증은 작업사진과 섞지 않고 따로 센다
-      hit.receipts = (hit.receipts || []).concat(photos);
-      hit.receiptCount = hit.receipts.length;
-    } else {
-      hit.photos = (hit.photos || []).concat(photos);
-      hit.photoCount = hit.photos.length;
-    }
+    hit.photos = (hit.photos || []).concat(photos);
+    hit.photoCount = hit.photos.length;
     store.set(key, list);
     return Promise.resolve({
       ok: true, target: payload.target, id: payload.id,
       saved: photos.length, photoCount: hit.photoCount, photos: photos, warnings: []
-    });
-  }
-
-  /** 🧾 영수증 자동 변환(미리보기) — 진짜 서버 키가 없으므로 '키가 없다'고 알려 준다 */
-  function mockReadReceipt(payload) {
-    if (!authToken()) return Promise.resolve({ ok: false, code: 'auth', error: '로그인이 필요합니다. 다시 로그인해 주세요.' });
-    if (window.__PREVIEW_FAKE_OCR__) {
-      return Promise.resolve({ ok: true, text: String(window.__PREVIEW_FAKE_OCR__), model: 'preview' });
-    }
-    return Promise.resolve({
-      ok: false,
-      code: 'no-key',
-      error: '미리보기라 영수증 자동 변환은 돌지 않습니다. 실제 앱에서는 관리자가 구글 AI 키를 넣으면 바로 됩니다.'
     });
   }
 
@@ -2479,6 +2363,19 @@
     }).catch(function () { return dataUrl; });
   }
 
+  /** 미리보기용 영수증 장부 행 (window.__previewLedgerRows 또는 브라우저 저장소) */
+  function mockLedgerRowsFor_(record) {
+    var all = (typeof window !== 'undefined' && window.__previewLedgerRows) ||
+      store.get('workphoto.mock.ledger.v1', []) || [];
+    var day = String((record && record.date) || '').substring(0, 10);
+    var want = String((record && record.branch) || '').replace(/\s+/g, '').toLowerCase();
+    return (all || []).filter(function (row) {
+      var d = String((row && row.date) || '').substring(0, 10);
+      var b = String((row && row.branch) || '').replace(/\s+/g, '').toLowerCase();
+      return d === day && b === want;
+    });
+  }
+
   function mockList(filters) {
     filters = filters || {};
     var all = store.get(LS.mock, []);
@@ -2494,6 +2391,7 @@
       if (a.date !== b.date) return a.date < b.date ? 1 : -1;
       return String(a.registeredAt) < String(b.registeredAt) ? 1 : -1;
     });
+    out.forEach(function (r) { r.ledgerRows = mockLedgerRowsFor_(r); });
     var branches = mockBranchNames();
     return { ok: true, count: out.length, total: out.length, records: out, branches: branches };
   }
@@ -2926,16 +2824,9 @@
       workHours: pick('workHours', hit.workHours),
       materials: pick('materials', hit.materials),
       laborCost: Object.prototype.hasOwnProperty.call(payload, 'laborCost') ? formatLaborInput(payload.laborCost || '') : (hit.laborCost || ''),
-      // 🧾 지출내역·영수증 (남길 영수증만)
-      expenses: pick('expenses', hit.expenses),
       photoCount: photos.length,
       photos: photos
     };
-    var keepReceipts = payload.keepReceiptUrls || [];
-    updated.receipts = (hit.receipts || []).filter(function (p) {
-      return keepReceipts.indexOf(p.id) > -1 || keepReceipts.indexOf(p.original) > -1;
-    });
-    updated.receiptCount = updated.receipts.length;
     all[at] = updated;
     store.set(LS.mock, all);
     return {
@@ -2963,7 +2854,6 @@
         '<td>' + esc(koreanDate(r.date)) + '</td>' +
         '<td>' + esc(r.branch || '') + '</td>' +
         '<td>' + esc(singleLineMemo(r.memo)) + '</td>' +
-        '<td>' + esc(expenseBrief_(r.expenses)) + '</td>' +
         '<td>' + esc(r.workPeople || '') + '</td>' +
         '<td>' + esc(r.workHours || '') + '</td>' +
         '<td>' + esc(singleLineMemo(r.materials)) + '</td>' +
@@ -2977,7 +2867,7 @@
       'td,th{border:1px solid #b0b7c3;padding:3px 5px}' +
       'th{background:#e8eef9}</style></head><body>' +
       '<h1>' + esc(branch + ' 공사완료 업무일지') + '</h1>' +
-      '<table><tr><th>날짜</th><th>지점</th><th>작업내용</th><th>지출내역</th><th>소요인원</th><th>소요시간</th><th>소요자재</th><th>노무비</th></tr>' +
+      '<table><tr><th>날짜</th><th>지점</th><th>작업내용</th><th>소요인원</th><th>소요시간</th><th>소요자재</th><th>노무비</th></tr>' +
       rows + '</table></body></html>';
     return {
       ok: true,
@@ -3002,18 +2892,12 @@
       var facts = [['작업인원', g.workPeople], ['작업소요시간', g.workHours], ['소요자재', g.materials], ['노무비', g.laborCost]]
         .filter(function (f) { return (f[1] || []).length; })
         .map(function (f) { return f[0] + ' ' + f[1].join(', '); }).join(' · ');
-      var expenseImgs = (g.receipts || []).map(function (p) {
-        return '<img src="' + esc(p.original || p.thumb) + '" style="width:6cm;height:4cm;object-fit:fill;margin:0 1.5mm 1.5mm 0" alt="영수증">';
-      }).join('');
       return '<div style="margin:0 0 14px 0">' +
         '<p style="font-size:10pt; font-weight:700; margin:0 0 2pt 0">' +
           esc(String(g.branch || '').trim() || '(지점 미지정)') + ' · ' + esc(koreanDate(g.date)) + '</p>' +
         '<p style="font-size:10pt; margin:0 0 4pt 0">' + esc(g.memos.length ? g.memos.join(', ') : '(작업내용 없음)') + '</p>' +
-        ((g.expenses || []).length ? '<p style="font-size:10pt; margin:0 0 4pt 0">지출내역: ' + esc(expenseBrief_(g.expenses.join('\n'))) + '</p>' : '') +
         (facts ? '<p style="font-size:10pt; margin:0 0 6pt 0">' + esc(facts) + '</p>' : '') +
         '<p style="margin:0; font-size:0">' + (imgs || '<span style="font-size:10pt">(사진 없음)</span>') + '</p>' +
-        (expenseImgs ? '<p style="font-size:10pt; margin:6pt 0 0 0">지출영수증 (' + g.receipts.length + '장)</p>' +
-          '<p style="margin:0; font-size:0">' + expenseImgs + '</p>' : '') +
       '</div>';
     }).join('');
     var title = (branch || '전체') + ' 업무일지 상세';
@@ -3074,8 +2958,8 @@
       var key = String(r.date || '') + '|' + String(r.branch || '');
       var g = byKey[key];
       if (!g) {
-        g = { date: r.date || '', branch: r.branch || '', authors: [], memos: [], photos: [], receipts: [], count: 0,
-              workPeople: [], workHours: [], materials: [], laborCost: [], expenses: [] };
+        g = { date: r.date || '', branch: r.branch || '', authors: [], memos: [], photos: [], count: 0,
+              workPeople: [], workHours: [], materials: [], laborCost: [] };
         byKey[key] = g;
         groups.push(g);
       }
@@ -3085,11 +2969,9 @@
       var memo = singleLineMemo(r.memo);
       if (memo && g.memos.indexOf(memo) === -1) g.memos.push(memo);
       (r.photos || []).forEach(function (p) { g.photos.push(p); });
-      (r.receipts || []).forEach(function (p) { g.receipts.push(p); });
-      [['workPeople', r.workPeople], ['workHours', r.workHours], ['materials', r.materials], ['laborCost', r.laborCost], ['expenses', r.expenses]]
+      [['workPeople', r.workPeople], ['workHours', r.workHours], ['materials', r.materials], ['laborCost', r.laborCost]]
         .forEach(function (pair) {
-          var raw = String(pair[1] == null ? '' : pair[1]).trim();
-          var text = pair[0] === 'expenses' ? raw : singleLineMemo(raw);
+          var text = singleLineMemo(String(pair[1] == null ? '' : pair[1]).trim());
           if (text && g[pair[0]].indexOf(text) === -1) g[pair[0]].push(text);
         });
     });
@@ -3993,11 +3875,7 @@
     }
     if (item.target === 'schedule') bump(state.cal.plans);
     else if (item.target === 'request') bump(state.req.schedules);
-    else if (item.target === 'receipt') {
-      // 🧾 영수증은 작업사진 장수(photoCount)와 따로 센다
-      bump(state.cal.records, 'receiptCount');
-      bump(state.records, 'receiptCount');
-    } else {
+    else {
       bump(state.cal.records);
       bump(state.records);
     }
@@ -4093,7 +3971,6 @@
     var day = String(date || '').substring(0, 10) || todayStr();
     var parts;
     if (target === 'record') parts = [day, safeFileName(branch, 24), safeFileName(author, 12), String(seq)];
-    else if (target === 'receipt') parts = [day, safeFileName(branch, 24), '영수증', String(seq)];
     else parts = [day, safeFileName(branch, 24), target === 'request' ? '매장요청' : '작업일정', String(seq)];
     return parts.join('_') + '-' + fileTag() + '.jpg';
   }
@@ -4444,7 +4321,6 @@
     seedBranchesFromCache();
     renderBranchChips();
     renderDatalists();
-    renderExpenseTable('record');   // 🧾 지출내역 표 (빈 표 + 총합계)
     renderPlanLink();
     refreshBranchPicks();
     showWriteCard(false);   // 사진 등록 칸은 [📷 이 날 작업사진 등록]을 눌렀을 때만 펼친다
@@ -5088,10 +4964,6 @@
     });
     $('inputBranch').addEventListener('input', renderBranchChips);
 
-    // 🧾 지출내역 표 — [+ 항목 추가] (등록·수정)
-    if ($('expenseAddBtn')) $('expenseAddBtn').addEventListener('click', function () { addExpenseRow('record'); });
-    if ($('editExpenseAddBtn')) $('editExpenseAddBtn').addEventListener('click', function () { addExpenseRow('edit'); });
-
     // 📋 업무일지 상세 보기 창
     if ($('recordClose')) $('recordClose').addEventListener('click', closeRecordModal);
     if ($('recordModal')) {
@@ -5153,19 +5025,6 @@
       e.target.value = '';
       if (files.length) addEditPhotos(files);
     });
-    // 🧾 영수증 사진 (등록·수정)
-    $('receiptInput').addEventListener('change', function (e) {
-      var files = Array.prototype.slice.call(e.target.files || []);
-      e.target.value = '';
-      if (files.length) addReceipts(files, 'record');
-    });
-    $('editReceiptInput').addEventListener('change', function (e) {
-      var files = Array.prototype.slice.call(e.target.files || []);
-      e.target.value = '';
-      if (files.length) addReceipts(files, 'edit');
-    });
-    bindPickerDrop('receiptPickLabel', function (files) { addReceipts(files, 'record'); });
-    bindPickerDrop('editReceiptPickLabel', function (files) { addReceipts(files, 'edit'); });
     $('editModal').addEventListener('click', function (e) {
       if (e && e.target === $('editModal')) closeEditModal();
     });
@@ -5381,7 +5240,7 @@
   /**
    * 올린 사진을 가로 800 × 세로 600 픽셀 JPEG로 바꾸고 오른쪽 아래에 날짜·지점명을 박는다.
    *   v49 (2026-11-28 지시): 비율 유지 + 흰 여백 대신 **사진 자체를 800×600 에 꽉 차게 늘려** 저장한다.
-   *   (세로 사진의 양쪽 흰 여백이 사라진다. 영수증 2000px 압축은 비율 유지 그대로다)
+   *   (세로 사진의 양쪽 흰 여백이 사라진다)
    */
   function compressImage(file, width, height, watermark) {
     width = width || PHOTO_W;
@@ -5421,45 +5280,6 @@
       if (watermark) drawWatermark_(ctx, width, height, watermark);
 
       return packJpeg_(canvas, width, height, file);
-    });
-  }
-
-  /**
-   * 🧾 영수증 사진 — 글씨가 보여야 하므로 2000px 까지 크게(비율 유지) 줄이고 워터마크는 넣지 않는다.
-   *  v48: 1200px 로 줄이면 한 장에 여러 영수증이 겹쳤거나 세로로 긴 영수증의 글씨가 불어서 못 읽었다.
-   *  품질도 0.88 로 높여 숫자가 뜨지 않게 한다 (그래도 한 장 보통 1MB 안쪽).
-   */
-  function compressReceiptImage(file) {
-    var maxSide = RECEIPT_MAX_SIDE;
-    var sourcePromise;
-    if (window.createImageBitmap) {
-      sourcePromise = createImageBitmap(file, { imageOrientation: 'from-image' })
-        .catch(function () { return loadImageElement(file); });
-    } else {
-      sourcePromise = loadImageElement(file);
-    }
-    return sourcePromise.then(function (source) {
-      var w = source.width, h = source.height;
-      if (!w || !h) throw new Error('사진 크기를 알 수 없습니다.');
-      var scale = Math.min(1, maxSide / Math.max(w, h));
-      var cw = Math.max(1, Math.round(w * scale));
-      var ch = Math.max(1, Math.round(h * scale));
-      var canvas;
-      if (typeof OffscreenCanvas === 'function') {
-        canvas = new OffscreenCanvas(cw, ch);
-      } else {
-        canvas = document.createElement('canvas');
-        canvas.width = cw;
-        canvas.height = ch;
-      }
-      var ctx = canvas.getContext('2d');
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(0, 0, cw, ch);
-      if ('imageSmoothingEnabled' in ctx) ctx.imageSmoothingEnabled = true;
-      if ('imageSmoothingQuality' in ctx) ctx.imageSmoothingQuality = 'high';
-      ctx.drawImage(source, 0, 0, cw, ch);
-      if (source.close) { try { source.close(); } catch (e) {} }
-      return packJpeg_(canvas, cw, ch, file, RECEIPT_QUALITY);
     });
   }
 
@@ -5554,471 +5374,13 @@
     updateSubmitBtn();
   }
 
-  /** 영수증 글씨를 아직 읽는 중인지 (등록 폼 · 수정 폼) */
-  function receiptsReading(kind) {
-    var list = kind === 'edit'
-      ? ((state.edit && state.edit.receiptNew) || [])
-      : (state.receipts || []);
-    return list.some(function (p) { return p && p.state === 'reading'; });
-  }
-
-  /** 등록하기 버튼 — 읽는 동안은 '📄 영수증 글씨 읽는 중…' 으로 잠그고, 끝나면 바로 원래대로 (v49) */
+  /** 등록하기 버튼 — 사진 장수에 맞춰 글자를 바꾼다 */
   function updateSubmitBtn() {
     var btn = $('submitBtn');
     if (!btn) return;
     var count = (state.copyPhotos || []).length + (state.photos || []).length;
-    if (receiptsReading('record')) {
-      btn.textContent = '📄 영수증 글씨 읽는 중…';
-      btn.disabled = true;
-      btn.classList.add('reading');
-      return;
-    }
-    btn.classList.remove('reading');
     btn.disabled = !!state.loading;
     btn.textContent = count ? '사진 ' + count + '장 포함해 등록하기' : '등록하기';
-  }
-
-  /** 읽기가 끝나면 대기 중인 저장을 이어서 한다 */
-  function afterReceiptRead(kind) {
-    if (kind === 'edit') {
-      if (!state.edit) return;
-      updateEditSummary();
-      if (state.edit.saveQueued && !receiptsReading('edit')) {
-        state.edit.saveQueued = false;
-        saveEditFromForm();
-      }
-      return;
-    }
-    updateSubmitBtn();
-    if (state.submitQueued && !receiptsReading('record')) {
-      state.submitQueued = false;
-      submitWriteForm();
-    }
-  }
-
-  /* ================================================================
-   * 5-2. 🧾 영수증 사진 (2026-11-28 지시)
-   *   · 워터마크 없이 2000px 로 선명하게 따로 저장한다 (v48: 1200 → 2000)
-   *   · 사진을 올리면 서버(구글 AI)가 품명·수량·금액을 읽어 지출내역 칸에 채운다
-   *   · 영수증·지출내역은 선택 — 없어도 등록·수정된다
-   * ============================================================== */
-  var RECEIPT_MAX_SIDE = 2000;
-  var receiptKeyWarned = false;
-
-  /** 영수증 한 칸 (사진 + ✕ + 작은 글씨) */
-  function receiptPhotoItem_(photo, badge, onRemove) {
-    var d = document.createElement('div');
-    d.className = 'photo-item receipt';
-    var src = photo.dataUrl || photo.thumb || photo.original || '';
-    d.innerHTML =
-      '<img src="' + esc(src) + '" alt="영수증 사진">' +
-      '<button type="button" class="del" aria-label="영수증 빼기">✕</button>' +
-      '<span class="badge-size">' + esc(badge) + '</span>';
-    var btn = d.querySelector('.del');
-    if (btn) btn.addEventListener('click', onRemove);
-    return d;
-  }
-
-  function renderReceipts() {
-    var grid = $('receiptGrid');
-    if (!grid) return;
-    grid.innerHTML = '';
-    var list = state.receipts || [];
-    list.forEach(function (p) {
-      grid.appendChild(receiptPhotoItem_(p, p.state === 'reading' ? '📄 읽는 중' : '📄 영수증', function () {
-        state.receipts = list.filter(function (x) { return x.key !== p.key; });
-        renderReceipts();
-      }));
-    });
-    var reading = list.some(function (p) { return p.state === 'reading'; });
-    var failed = list.some(function (p) { return p.state === 'fail'; });
-    $('receiptSummary').textContent = !list.length
-      ? '영수증 없이도 등록할 수 있습니다.'
-      : '영수증 ' + list.length + '장 · ' + RECEIPT_MAX_SIDE + 'px 선명 저장' +
-        (reading ? ' · 글씨 읽는 중…' : (failed ? ' · 글씨는 직접 적어 주세요' : ''));
-  }
-
-  function renderEditReceipts() {
-    var grid = $('editReceiptGrid');
-    var edit = state.edit;
-    if (!grid || !edit) return;
-    grid.innerHTML = '';
-    (edit.receiptKeep || []).forEach(function (p) {
-      grid.appendChild(receiptPhotoItem_(p, '기존', function () {
-        edit.receiptKeep = edit.receiptKeep.filter(function (x) { return x !== p; });
-        renderEditReceipts();
-      }));
-    });
-    (edit.receiptNew || []).forEach(function (p) {
-      grid.appendChild(receiptPhotoItem_(p, p.state === 'reading' ? '📄 읽는 중' : '📄 새 영수증', function () {
-        edit.receiptNew = edit.receiptNew.filter(function (x) { return x.key !== p.key; });
-        renderEditReceipts();
-      }));
-    });
-    var keep = (edit.receiptKeep || []).length;
-    var added = (edit.receiptNew || []).length;
-    $('editReceiptSummary').textContent = (keep + added)
-      ? '영수증 ' + (keep + added) + '장 (기존 ' + keep + '장 · 새로 ' + added + '장)'
-      : '영수증 없이도 저장됩니다.';
-  }
-
-  /** 지출내역 글 -> 출력용 한 줄 ('품명 2개 8,600원, … (총 12,300원)') */
-  function expenseBrief_(text) {
-    var rows = parseExpenseRows(text);
-    if (!rows.length) return '';
-    var parts = rows.map(function (r) {
-      var name = String(r.name || '').trim();
-      var qty = String(r.qty || '').trim();
-      var t = expenseRowTotal_(r);
-      var money = t == null ? '' : expenseMoney_(t) + '원';
-      return [name, qty ? qty + '개' : '', money].filter(function (v) { return v; }).join(' ');
-    });
-    var total = expenseRowsTotal_(rows);
-    return parts.join(', ') + (total == null ? '' : ' (총 ' + expenseMoney_(total) + '원)');
-  }
-
-  /** 사진 바이트를 base64 로 (이미 base64 면 그대로) */
-  function photoBase64(photo) {
-    if (!photo) return Promise.resolve('');
-    if (photo.base64) return Promise.resolve(String(photo.base64));
-    if (photo.blob) return blobToBase64(photo.blob);
-    return Promise.resolve('');
-  }
-
-  /* ================================================================
-   * 5-2-1. 🧾 지출내역 표 (v49, 2026-11-28 지시)
-   *   · 등록/수정 화면: 품명 | 수량 | 금액 | 합계 | ✕  + [+ 항목 추가] + 맨 아래 **총합계**
-   *   · 금액 = 단가, 합계 = 수량 × 금액(자동), 총합계 = 합계의 합
-   *   · 시트 13열(`지출내역`)에는 한 줄에 `품명 | 수량 | 금액 | 합계` 로 저장한다
-   *     — 숫자가 없는 옛 글(예: ‘철판 1장 32,000원 · 용접봉 2봉 8,000원’)은 그대로 품명 한 줄로 읽어
-   *       수정·상세·워드 출력에서 깨지지 않는다 (하위 호환)
-   * ============================================================== */
-  function expenseNum_(value) {
-    var s = String(value == null ? '' : value).replace(/,/g, '').replace(/원/g, '').replace(/\s+/g, '');
-    if (!s) return null;
-    var n = Number(s);
-    return isFinite(n) ? n : null;
-  }
-
-  /** 12345 -> '12,345' (숫자가 아니면 빈 글) */
-  function expenseMoney_(value) {
-    var n = expenseNum_(value);
-    if (n == null) return '';
-    return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
-  }
-
-  function newExpenseRow_(row) {
-    row = row || {};
-    return {
-      name: String(row.name == null ? '' : row.name).trim(),
-      qty: row.qty == null ? '' : String(row.qty).trim(),
-      price: row.price == null ? '' : String(row.price).trim(),
-      total: row.total == null ? '' : String(row.total).trim()
-    };
-  }
-
-  function expenseRowEmpty_(row) {
-    return !row || (!String(row.name || '').trim() && !String(row.qty || '').trim() &&
-      !String(row.price || '').trim() && !String(row.total || '').trim());
-  }
-
-  /** 한 줄의 합계 = 수량 × 금액 (금액만 있으면 금액) */
-  function expenseRowTotal_(row) {
-    if (!row) return null;
-    var unit = expenseNum_(row.price);
-    if (unit == null) return null;
-    var qty = expenseNum_(row.qty);
-    if (qty == null) return Math.round(unit);
-    return Math.round(qty * unit);
-  }
-
-  function expenseRowsTotal_(rows) {
-    var sum = 0, has = false;
-    (rows || []).forEach(function (r) {
-      var t = expenseRowTotal_(r);
-      if (t != null) { sum += t; has = true; }
-    });
-    return has ? sum : null;
-  }
-
-  /** 옛 글 한 줄을 표 행으로 — ‘품명 14개 60,200원’ 처럼 한 품목이 또렷할 때만 (여러 품목이 섮인 줄은 그대로 둔다) */
-  function expenseLegacyRow_(s) {
-    var text = String(s || '').trim();
-    if (!text || text.indexOf('·') > -1) return null;
-    var m = text.match(/^(.*?)\s*(\d[\d,]*)\s*(?:개|EA|ea|매|장|봉|포|박스|BOX|box)\s*([\d,]+)\s*원$/);
-    if (!m) return null;
-    var name = String(m[1] || '').trim().replace(/[,]+$/, '').trim();
-    var qty = expenseNum_(m[2]);
-    var amount = expenseNum_(m[3]);
-    if (!name || amount == null) return null;
-    if (qty && qty >= 2 && amount % qty === 0) {
-      return newExpenseRow_({ name: name, qty: String(qty), price: String(amount / qty), total: String(amount) });
-    }
-    if (qty && qty >= 2) {
-      return newExpenseRow_({ name: name + ' (' + qty + '개)', qty: '1', price: String(amount), total: String(amount) });
-    }
-    return newExpenseRow_({ name: name, qty: String(qty || 1), price: String(amount), total: String(amount) });
-  }
-
-  /** 지출내역 글 -> 표 행들 (옛 일반 글이면 품명 한 칸짜리 행) */
-  function parseExpenseRows(text) {
-    var out = [];
-    String(text == null ? '' : text).split(/\r?\n/).forEach(function (line) {
-      var s = String(line || '').trim();
-      if (!s) return;
-      var parts = s.split(/\s*[|｜]\s*/);
-      if (parts.length >= 3) {
-        out.push(newExpenseRow_({ name: parts[0], qty: parts[1], price: parts[2], total: parts[3] || '' }));
-      } else {
-        out.push(expenseLegacyRow_(s) || newExpenseRow_({ name: s }));
-      }
-    });
-    return out;
-  }
-
-  /** 표 행들 -> 시트에 저장할 글 (빈 행은 빼고, 숫자가 없는 옛 글은 품명만 남긴다) */
-  function expenseRowsText(rows) {
-    var lines = [];
-    (rows || []).forEach(function (r) {
-      if (expenseRowEmpty_(r)) return;
-      var name = String(r.name || '').trim();
-      var qty = String(r.qty || '').trim();
-      var price = String(r.price || '').trim();
-      var computed = expenseRowTotal_(r);
-      var total = computed == null ? String(r.total || '').trim() : String(computed);
-      if (!qty && !price && !total) { if (name) lines.push(name); return; }
-      lines.push([name, qty, price, total].join(' | '));
-    });
-    return lines.join('\n');
-  }
-
-  /**
-   * 영수증에서 읽은 글(‘품명 14개 60,200원’) -> 표 행
-   *   · 수량으로 나누어떨어지면 금액을 **단가**로 넣고 합계는 영수증 금액 그대로(정확)
-   *   · 나누어떨어지지 않으면 수량 1 + 이름에 수량을 덧붙여 금액이 틀어지지 않게 한다
-   */
-  function expenseRowsFromOcr(text) {
-    var rows = [];
-    String(text || '').split(/\r?\n/).forEach(function (line) {
-      var s = String(line || '').trim();
-      if (!s) return;
-      if (/[|｜]/.test(s)) { rows = rows.concat(parseExpenseRows(s)); return; }
-      var m = s.match(/^(.*?)\s*(\d[\d,]*)\s*(?:개|EA|ea|매|장|봉|포|박스|BOX|box)?\s*([\d,]+)\s*원?$/);
-      if (!m) {
-        var only = s.match(/^(.*?)\s+([\d,]+)\s*원$/);
-        if (only) {
-          var amt0 = expenseNum_(only[2]);
-          rows.push(newExpenseRow_({ name: only[1], qty: '1', price: String(amt0 == null ? '' : amt0), total: String(amt0 == null ? '' : amt0) }));
-        } else {
-          rows.push(newExpenseRow_({ name: s }));
-        }
-        return;
-      }
-      var name = String(m[1] || '').trim().replace(/[,·]+$/, '').trim();
-      var qty = expenseNum_(m[2]);
-      var amount = expenseNum_(m[3]);
-      if (amount == null) { rows.push(newExpenseRow_({ name: name || s })); return; }
-      if (qty && qty >= 2 && amount % qty === 0) {
-        rows.push(newExpenseRow_({ name: name || s, qty: String(qty), price: String(amount / qty), total: String(amount) }));
-      } else if (qty && qty >= 2) {
-        rows.push(newExpenseRow_({ name: (name || s) + ' (' + qty + '개)', qty: '1', price: String(amount), total: String(amount) }));
-      } else {
-        rows.push(newExpenseRow_({ name: name || s, qty: '1', price: String(amount), total: String(amount) }));
-      }
-    });
-    return rows;
-  }
-
-  function expenseRowsOf(kind) {
-    if (kind === 'edit') {
-      if (!state.edit) return [];
-      if (!state.edit.expenses) state.edit.expenses = [];
-      return state.edit.expenses;
-    }
-    if (!state.expenseRows) state.expenseRows = [];
-    return state.expenseRows;
-  }
-
-  function expenseDomId(kind, what) {
-    return (kind === 'edit' ? 'editExpense' : 'expense') + what;
-  }
-
-  /** 표의 합계 칸·총합계만 다시 계산해 넣는다 (글자를 칠 때마다 화면을 다시 그리지 않는다) */
-  function updateExpenseTotals(kind) {
-    var rows = expenseRowsOf(kind);
-    var table = $(expenseDomId(kind, 'Table'));
-    if (table && table.querySelectorAll) {
-      var cells = table.querySelectorAll('.exp-row .sum');
-      Array.prototype.forEach.call(cells, function (cell, i) {
-        var t = expenseRowTotal_(rows[i]);
-        cell.textContent = t == null ? '–' : expenseMoney_(t);
-        cell.setAttribute('data-total', t == null ? '' : String(t));
-      });
-    }
-    var total = expenseRowsTotal_(rows);
-    var foot = $(expenseDomId(kind, 'Total'));
-    if (foot) foot.textContent = total == null ? '–' : expenseMoney_(total) + '원';
-    var sum = $(expenseDomId(kind, 'Summary'));
-    if (sum) {
-      var kept = rows.filter(function (r) { return !expenseRowEmpty_(r); });
-      sum.textContent = kept.length
-        ? '지출 ' + kept.length + '건' + (total == null ? '' : ' · 총합계 ' + expenseMoney_(total) + '원') +
-          ' (금액은 단가, 합계 = 수량 × 금액)'
-        : '지출 항목이 없습니다. 영수증을 올리거나 [+ 항목 추가]로 직접 적을 수 있습니다.';
-    }
-    return total;
-  }
-
-  /** 지출내역 표를 그린다 (등록·수정 공통) */
-  function renderExpenseTable(kind) {
-    var box = $(expenseDomId(kind, 'Table'));
-    if (!box) return;
-    var rows = expenseRowsOf(kind);
-    clearNode(box);
-
-    var head = el('div', 'exp-head');
-    ['품명', '수량', '금액', '합계', ''].forEach(function (label) {
-      head.appendChild(el('span', '', label));
-    });
-    box.appendChild(head);
-
-    if (!rows.length) {
-      box.appendChild(el('div', 'exp-empty', '아직 지출 항목이 없습니다. 아래 [+ 항목 추가]를 누르거나 영수증 사진을 올려 주세요.'));
-    }
-
-    rows.forEach(function (row, index) {
-      var line = el('div', 'exp-row');
-      line.setAttribute('data-index', String(index));
-
-      function makeInput(cls, field, placeholder, mode) {
-        var input = document.createElement('input');
-        input.setAttribute('type', 'text');
-        input.className = cls;
-        if (mode) input.setAttribute('inputmode', mode);
-        input.setAttribute('placeholder', placeholder);
-        input.value = String(row[field] || '');
-        input.addEventListener('input', function () {
-          rows[index][field] = String(input.value || '');
-          updateExpenseTotals(kind);
-        });
-        return input;
-      }
-
-      line.appendChild(makeInput('name', 'name', '예) T5 18W LED'));
-      line.appendChild(makeInput('qty', 'qty', '14', 'numeric'));
-      line.appendChild(makeInput('price', 'price', '4,300', 'numeric'));
-      var sum = el('span', 'sum', '');
-      var t = expenseRowTotal_(row);
-      sum.textContent = t == null ? '–' : expenseMoney_(t);
-      line.appendChild(sum);
-      var del = el('button', 'del', '✕');
-      del.setAttribute('type', 'button');
-      del.setAttribute('aria-label', '이 지출 항목 빼기');
-      del.addEventListener('click', function () {
-        rows.splice(index, 1);
-        renderExpenseTable(kind);
-      });
-      line.appendChild(del);
-      box.appendChild(line);
-    });
-
-    var total = expenseRowsTotal_(rows);
-    var foot = el('div', 'exp-total');
-    foot.appendChild(el('b', '', '총합계'));
-    var amount = el('span', 'amount', total == null ? '–' : expenseMoney_(total) + '원');
-    amount.id = expenseDomId(kind, 'Total');
-    foot.appendChild(amount);
-    box.appendChild(foot);
-    updateExpenseTotals(kind);
-  }
-
-  function addExpenseRow(kind) {
-    var rows = expenseRowsOf(kind);
-    rows.push(newExpenseRow_({ name: '', qty: '', price: '', total: '' }));
-    renderExpenseTable(kind);
-  }
-
-  /** 사진에서 글자를 읽어 지출내역 **표**에 채운다 (실패해도 등록은 그대로) */
-  function appendExpenses(text, kind) {
-    var t = String(text || '').trim();
-    if (!t) return;
-    var rows = expenseRowsOf(kind);
-    var incoming = expenseRowsFromOcr(t);
-    incoming.forEach(function (row) {
-      if (!expenseRowEmpty_(row)) rows.push(row);
-    });
-    renderExpenseTable(kind);
-  }
-
-  function readReceiptText(photo, kind) {
-    if (!photo) return;
-    photo.state = 'reading';
-    if (kind === 'edit') { renderEditReceipts(); updateEditSummary(); } else { renderReceipts(); updateSubmitBtn(); }
-    photoBase64(photo).then(function (base64) {
-      if (!base64) throw new Error('영수증 사진을 읽지 못했습니다.');
-      return API.readReceipt({ base64: base64, mimeType: photo.mimeType || 'image/jpeg' });
-    }).then(function (res) {
-      if (!res || res.ok === false) {
-        photo.state = 'fail';
-        if (res && res.code === 'no-key') {
-          if (!receiptKeyWarned) {
-            receiptKeyWarned = true;
-            toast(res.error || '영수증 자동 변환은 관리자가 구글 AI 키를 넣으면 바로 됩니다. 지금은 지출내역을 직접 적어 주세요.', 'err');
-          }
-        } else if (res && res.error) {
-          toast(res.error, 'err');
-        }
-      } else {
-        photo.state = 'done';
-        appendExpenses(res.text, kind);
-        if (!String(res.text || '').trim()) toast('영수증에서 글씨를 찾지 못했습니다. 지출내역을 직접 적어 주세요.', 'err');
-      }
-      renderReceipts();
-      renderEditReceipts();
-      afterReceiptRead(kind);
-    }).catch(function (err) {
-      photo.state = 'fail';
-      renderReceipts();
-      renderEditReceipts();
-      afterReceiptRead(kind);
-      console.warn('receipt read failed', err);
-    });
-  }
-
-  /** 영수증 사진을 줄여(2000px) 목록에 넣고 글씨 읽기를 시작한다 — 화면은 막지 않는다 */
-  function addReceipts(files, kind) {
-    var accepted = (files || []).filter(function (f) { return !f.size || f.size <= MAX_FILE_MB * 1024 * 1024; });
-    if (!accepted.length) return Promise.resolve();
-    if (accepted.length < (files || []).length) toast('너무 큰 영수증 사진은 제외했어요.', 'err');
-    var next = 0;
-    function store(photo) {
-      if (kind === 'edit') {
-        if (!state.edit) return false;
-        state.edit.receiptNew = state.edit.receiptNew || [];
-        state.edit.receiptNew.push(photo);
-        return true;
-      }
-      if (!state.receipts) state.receipts = [];
-      state.receipts.push(photo);
-      return true;
-    }
-    function worker() {
-      if (next >= accepted.length) return Promise.resolve();
-      var file = accepted[next++];
-      return compressReceiptImage(file).then(function (photo) {
-        photo.key = 'r' + Date.now() + Math.random().toString(36).slice(2, 7);
-        if (!store(photo)) return;
-        if (kind === 'edit') renderEditReceipts(); else renderReceipts();
-        readReceiptText(photo, kind);      // 글씨 읽기는 뒤에서 (첫 사진부터 차례로)
-      }).catch(function (err) {
-        console.warn('receipt photo failed', err);
-      }).then(worker);
-    }
-    var pool = [];
-    for (var k = 0; k < Math.min(2, accepted.length); k++) pool.push(worker());
-    return Promise.all(pool).then(function () {
-      if (kind === 'edit') renderEditReceipts(); else renderReceipts();
-    });
   }
 
   /* ================================================================
@@ -6029,16 +5391,9 @@
     submitWriteForm();
   }
 
-  /** 실제 등록 — 영수증 글씨를 읽는 중이면 읽기가 끝난 뒤 이어서 저장한다 (v49) */
+  /** 실제 등록 */
   function submitWriteForm() {
     if (state.loading) return;
-    if (receiptsReading('record')) {
-      state.submitQueued = true;
-      updateSubmitBtn();
-      toast('📄 영수증 글씨를 읽는 중입니다. 다 읽으면 바로 등록합니다.', 'ok');
-      return;
-    }
-    state.submitQueued = false;
 
     var date = $('inputDate').value;
     var branch = $('inputBranch').value.trim();
@@ -6063,8 +5418,6 @@
       workHours: $('inputWorkHours').value.trim(),
       materials: $('inputMaterials').value.trim(),
       laborCost: $('inputLaborCost').value.trim(),
-      // 🧾 지출내역 표 — 선택이라 비어 있어도 그대로 저장한다 (옛 글 형식과 하위 호환)
-      expenses: expenseRowsText(state.expenseRows),
       copyPhotoIds: (state.copyPhotos || []).map(function (p) { return p.id || ''; }).filter(function (v) { return v; }),
       scheduleId: (state.prefill && state.prefill.kind !== 'work' && state.prefill.id) || '',
       workScheduleId: (state.prefill && state.prefill.kind === 'work' && state.prefill.id) || '',
@@ -6074,11 +5427,6 @@
     var queuedPhotos = state.photos.map(function (p) {
       return { name: p.name, mimeType: p.mimeType, base64: p.base64 || '', blob: p.blob || null };
     });
-    // 🧾 영수증도 글을 먼저 저장한 뒤 따로 올린다 (작업사진과 섞이지 않게 target 'receipt')
-    var queuedReceipts = (state.receipts || []).map(function (p) {
-      return { name: p.name, mimeType: p.mimeType, base64: p.base64 || '', blob: p.blob || null };
-    });
-
     state.loading = true;
     $('submitBtn').disabled = true;
     var photoTotal = queuedPhotos.length + payload.copyPhotoIds.length;
@@ -6107,18 +5455,6 @@
           photos: queuedPhotos
         });
       }
-      // 🧾 영수증은 따로 올려 영수증 칸에 붙는다
-      if (queuedReceipts.length) {
-        enqueuePhotoUpload({
-          kind: 'record',
-          target: 'receipt',
-          id: (res && res.record && res.record.id) || '',
-          date: date,
-          branch: branch,
-          author: author,
-          photos: queuedReceipts
-        });
-      }
       var photoNotice = queuedPhotos.length ? queuedPhotos.length : saved;
       toast('등록 완료! ' + (photoNotice ? '사진 ' + photoNotice + '장은 뒤에서 올리고 있어요.' : '공사완료 업무일지를 저장했습니다.'), 'ok');
       if (warnings.length) setTimeout(function () { toast(warnings[0], 'err'); }, 1800);
@@ -6126,11 +5462,7 @@
       reviveBranch(branch);
       state.photos = [];
       state.copyPhotos = [];
-      state.receipts = [];
-      state.expenseRows = [];
       renderPhotos();
-      renderReceipts();
-      renderExpenseTable('record');
       ['inputMemo', 'inputWorkPeople', 'inputWorkHours', 'inputMaterials', 'inputLaborCost'].forEach(function (id) {
         if ($(id)) $(id).value = '';
       });
@@ -6242,15 +5574,6 @@
         return '<button type="button" class="thumb" data-record="' + ri + '" data-photo="' + pi + '" aria-label="사진 크게 보기">' +
           '<img loading="lazy" src="' + esc(p.thumb) + '" alt="작업사진" onerror="this.style.opacity=.15">' + more + '</button>';
       }).join('');
-      // 🧾 영수증 사진 — 작업사진과 따로 보여 준다
-      var receipts = r.receipts || [];
-      var receiptThumbs = receipts.slice(0, 6).map(function (p, pi) {
-        var more = (pi === 5 && receipts.length > 6) ? '<span class="more">+' + (receipts.length - 5) + '</span>' : '';
-        return '<button type="button" class="thumb receipt-thumb" data-record="' + ri + '" data-receipt="' + pi + '" aria-label="영수증 사진 크게 보기">' +
-          '<img loading="lazy" src="' + esc(p.thumb) + '" alt="영수증 사진" onerror="this.style.opacity=.15">' + more + '</button>';
-      }).join('');
-      var expenses = String(r.expenses || '').trim();
-
       return '<article class="record">' +
         '<div class="record-top">' +
           '<span class="badge-branch">' + esc(r.branch || '지점 미지정') + '</span>' +
@@ -6259,7 +5582,6 @@
           '<span class="record-time">' + esc(timeLabel(r.registeredAt)) + '</span>' +
         '</div>' +
         (r.memo ? '<p class="record-memo">' + esc(r.memo) + '</p>' : '') +
-        (expenses ? '<p class="record-memo rec-expenses">📄 지출내역: ' + esc(expenses) + '</p>' : '') +
         (function () {
           var facts = [['작업인원', r.workPeople], ['작업소요시간', r.workHours], ['소요자재', r.materials], ['노무비', r.laborCost]]
             .filter(function (f) { return String(f[1] || '').trim(); });
@@ -6269,7 +5591,6 @@
           }).join('') + '</div>';
         })() +
         (thumbs ? '<div class="thumbs">' + thumbs + '</div>' : '') +
-        (receiptThumbs ? '<div class="thumbs receipts"><span class="thumbs-label">📄 영수증</span>' + receiptThumbs + '</div>' : '') +
         '<div class="record-actions">' +
           (canEditRecord(r) ? '<button type="button" class="rec-edit" data-record="' + ri + '" aria-label="이 공사완료 업무일지 수정">✏️ 수정</button>' : '') +
           (isSuperAdmin() ? '<button type="button" class="rec-del" data-record="' + ri + '" aria-label="이 공사완료 업무일지 삭제">🗑️ 삭제</button>' : '') +
@@ -6282,15 +5603,6 @@
         var r = state.records[Number(btn.getAttribute('data-record'))];
         var pi = Number(btn.getAttribute('data-photo'));
         openLightbox(r, pi);
-      });
-    });
-    body.querySelectorAll('.receipt-thumb').forEach(function (btn) {
-      btn.addEventListener('click', function (e) {
-        if (e && e.stopPropagation) e.stopPropagation();
-        var r = state.records[Number(btn.getAttribute('data-record'))];
-        if (!r) return;
-        // 크게 보기는 영수증 사진 목록으로 연다
-        openLightbox({ photos: r.receipts || [], branch: r.branch, date: r.date, author: r.author, receipts: [] }, Number(btn.getAttribute('data-receipt')));
       });
     });
     body.querySelectorAll('.rec-del').forEach(function (btn) {
@@ -6790,21 +6102,96 @@
    * ============================================================== */
   function spEsc_(text) { return esc(text); }
 
-  function screenExpenseTableHtml(text) {
-    var rows = parseExpenseRows(text);
-    if (!rows.length) return '';
-    var total = expenseRowsTotal_(rows);
-    var html = '<table class="sp-exp"><tr><th style="width:52%">품명</th><th>수량</th><th>금액</th><th>합계</th></tr>';
-    rows.forEach(function (r) {
-      var t = expenseRowTotal_(r);
-      html += '<tr><td>' + spEsc_(r.name || '') + '</td>' +
-        '<td class="num">' + spEsc_(r.qty || '') + '</td>' +
-        '<td class="num">' + (r.price === '' ? '' : spEsc_(expenseMoney_(r.price))) + '</td>' +
-        '<td class="num">' + (t == null ? '' : spEsc_(expenseMoney_(t))) + '</td></tr>';
+  /* ---------- 🧾 영수증 장부 지출내역 표 (v50) ---------- */
+  /** '12,000원' -> 12000 (숫자가 아니면 null) */
+  function ledgerNum_(value) {
+    var s = String(value == null ? '' : value).replace(/[,\s원]/g, '');
+    if (!s) return null;
+    var n = Number(s);
+    return isFinite(n) ? n : null;
+  }
+  /** 12345 -> '12,345' */
+  function ledgerMoney_(value) {
+    var n = ledgerNum_(value);
+    if (n == null) return '';
+    return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  }
+  /** 한 줄 금액 — 합계 칸이 있으면 그것, 없으면 수량 × 단가 */
+  function ledgerAmount_(row) {
+    var total = ledgerNum_(row && row.total);
+    if (total != null) return total;
+    var unit = ledgerNum_(row && row.price);
+    if (unit == null) return null;
+    var qty = ledgerNum_(row && row.qty);
+    return qty == null ? Math.round(unit) : Math.round(qty * unit);
+  }
+  function ledgerRowsTotal_(rows) {
+    var sum = 0, has = false;
+    (rows || []).forEach(function (row) {
+      var t = ledgerAmount_(row);
+      if (t != null) { sum += t; has = true; }
     });
-    html += '<tr class="total"><td colspan="3">총합계</td><td class="num">' +
-      (total == null ? '–' : spEsc_(expenseMoney_(total)) + '원') + '</td></tr></table>';
+    return has ? sum : null;
+  }
+  /** 🖥️ 화면출력용 — 상호 | 상품명 | 단위 | 수량 | 단가 | 합계 + 총합계 */
+  function ledgerTableHtml_(rows) {
+    rows = rows || [];
+    if (!rows.length) return '';
+    var html = '<table class="sp-exp"><tr><th>상호</th><th>상품명</th><th>단위</th><th>수량</th><th>단가</th><th>합계</th></tr>';
+    rows.forEach(function (row) {
+      var amount = ledgerAmount_(row);
+      html += '<tr>' +
+        '<td>' + spEsc_(row.vendor || '') + '</td>' +
+        '<td>' + spEsc_(row.product || '') + '</td>' +
+        '<td class="num">' + spEsc_(row.unit || '') + '</td>' +
+        '<td class="num">' + spEsc_(row.qty || '') + '</td>' +
+        '<td class="num">' + spEsc_(ledgerMoney_(row.price)) + '</td>' +
+        '<td class="num">' + (amount == null ? '' : spEsc_(ledgerMoney_(amount))) + '</td></tr>';
+    });
+    var total = ledgerRowsTotal_(rows);
+    html += '<tr class="total"><td colspan="5">총합계</td><td class="num">' +
+      (total == null ? '–' : spEsc_(ledgerMoney_(total)) + '원') + '</td></tr></table>';
     return html;
+  }
+  /** 📋 상세 보기 창용 — 같은 표를 DOM 으로 */
+  function ledgerTableEl_(rows) {
+    var wrap = el('div', 'rec-ledger');
+    var table = document.createElement('table');
+    var head = document.createElement('tr');
+    ['상호', '상품명', '단위', '수량', '단가', '합계'].forEach(function (label) {
+      var th = document.createElement('th');
+      th.textContent = label;
+      head.appendChild(th);
+    });
+    table.appendChild(head);
+    (rows || []).forEach(function (row) {
+      var amount = ledgerAmount_(row);
+      var tr = document.createElement('tr');
+      [['left', row.vendor || ''], ['left', row.product || ''], ['', row.unit || ''],
+       ['num', row.qty || ''], ['num', ledgerMoney_(row.price)],
+       ['num', amount == null ? '' : ledgerMoney_(amount)]].forEach(function (cell) {
+        var td = document.createElement('td');
+        if (cell[0]) td.className = cell[0];
+        td.textContent = String(cell[1] == null ? '' : cell[1]);
+        tr.appendChild(td);
+      });
+      table.appendChild(tr);
+    });
+    var total = ledgerRowsTotal_(rows);
+    var foot = document.createElement('tr');
+    foot.className = 'total';
+    var label = document.createElement('td');
+    label.className = 'left';
+    label.setAttribute('colspan', '5');
+    label.textContent = '총합계';
+    foot.appendChild(label);
+    var amountCell = document.createElement('td');
+    amountCell.className = 'num';
+    amountCell.textContent = total == null ? '–' : ledgerMoney_(total) + '원';
+    foot.appendChild(amountCell);
+    table.appendChild(foot);
+    wrap.appendChild(table);
+    return wrap;
   }
 
   /** 화면출력 본문 HTML — 일지 양식(카드) 그대로 */
@@ -6823,7 +6210,7 @@
       html += '<div class="sp-card">' +
         '<div class="head">' + head + (author ? '<span class="author">(작성: ' + esc(author) + ')</span>' : '') + '</div>' +
         '<div class="line"><b>작업내용:</b> ' + esc(singleLineMemo(r.memo) || '-') + '</div>' +
-        (String(r.expenses || '').trim() ? '<div class="line"><b>지출내역</b>' + screenExpenseTableHtml(r.expenses) + '</div>' : '') +
+        ((r.ledgerRows && r.ledgerRows.length) ? '<div class="line"><b>지출내역</b>' + ledgerTableHtml_(r.ledgerRows) + '</div>' : '') +
         '<div class="line"><b>소요자재:</b> ' + esc(String(r.materials || '').trim() || '-') + '</div>' +
         '<div class="three">' +
           '<div><b>작업인원:</b> ' + esc(String(r.workPeople || '').trim() || '-') + '</div>' +
@@ -7605,8 +6992,8 @@
     var card = el('div', 'day-record' + (pending ? ' pending' : ''));
     card.setAttribute('role', 'button');
     card.setAttribute('tabindex', '0');
-    card.setAttribute('aria-label', '공사완료 업무일지 상세 보기 (전체 사진·영수증·지출내역)');
-    // 카드를 누르면 상세 보기 창 — 사진·영수증·지출내역 표(총합계)까지 모두 (v49)
+    card.setAttribute('aria-label', '공사완료 업무일지 상세 보기 (전체 사진·지출내역)');
+    // 카드를 누르면 상세 보기 창 — 전체 사진 + 지출내역(영수증 장부) 표까지 (v50)
     card.addEventListener('click', function (ev) {
       if (ev && ev.stopPropagation) ev.stopPropagation();
       openRecordModal(record, pending);
@@ -7620,12 +7007,12 @@
     var facts = recordFactsEl(record);
     if (facts) card.appendChild(facts);
 
-    // 🧾 지출은 미리보기에서는 한 줄로만 (표·영수증 사진은 카드를 눌렀을 때)
-    var expRows = parseExpenseRows(record.expenses);
-    if (expRows.length) {
-      var expTotal = expenseRowsTotal_(expRows);
+    // 🧾 지출은 카드에서는 한 줄로만 (표는 카드를 눌렀을 때)
+    var ledgerRows = record.ledgerRows || [];
+    if (ledgerRows.length) {
+      var ledgerTotal = ledgerRowsTotal_(ledgerRows);
       card.appendChild(el('span', 'rec-expense-sum',
-        '🧾 지출 ' + expRows.length + '건' + (expTotal == null ? '' : ' · 총 ' + expenseMoney_(expTotal) + '원')));
+        '🧾 지출 ' + ledgerRows.length + '건' + (ledgerTotal == null ? '' : ' · 총 ' + ledgerMoney_(ledgerTotal) + '원')));
     }
 
     var photos = record.photos || [];
@@ -7654,8 +7041,6 @@
       card.appendChild(thumbs);
     }
 
-    // 🧾 영수증 사진은 미리보기 카드에 띄우지 않는다 (카드를 누른 상세 창에서만)
-
     var actions = el('div', 'rec-actions');
     if (canEditRecord(record)) {
       var editBtn = el('button', 'edit do-rec-edit', '✏️ 수정');
@@ -7681,64 +7066,14 @@
       }
     }
     if (actions.children.length) card.appendChild(actions);
-    card.appendChild(el('p', 'rec-open-hint', '카드를 누르면 전체 사진 · 영수증 · 지출내역 표를 봅니다 ▸'));
+    card.appendChild(el('p', 'rec-open-hint', '카드를 누르면 전체 사진 · 지출내역 표를 봅니다 ▸'));
     return card;
   }
 
   /* ================================================================
    * 7-2-1. 📋 업무일지 상세 보기 창 (v49)
-   *   달력 날짜 카드를 누르면 전체 작업사진 + 영수증 사진 + 지출내역 표(총합계) + 전체 내용
+   *   달력 날짜 카드를 누르면 전체 작업사진 + 지출내역(영수증 장부) 표 + 전체 내용 (v50)
    * ============================================================== */
-  function recordExpenseTableEl(text) {
-    var rows = parseExpenseRows(text);
-    if (!rows.length) return null;
-    var wrap = el('div', 'exp-view');
-    var table = document.createElement('table');
-    var head = document.createElement('tr');
-    ['품명', '수량', '금액', '합계'].forEach(function (label) {
-      var th = document.createElement('th');
-      th.textContent = label;
-      head.appendChild(th);
-    });
-    table.appendChild(head);
-    rows.forEach(function (r) {
-      var tr = document.createElement('tr');
-      var name = document.createElement('td');
-      name.className = 'name';
-      name.textContent = r.name || '';
-      tr.appendChild(name);
-      var qty = document.createElement('td');
-      qty.className = 'num';
-      qty.textContent = r.qty || '';
-      tr.appendChild(qty);
-      var price = document.createElement('td');
-      price.className = 'num';
-      price.textContent = r.price === '' ? '' : expenseMoney_(r.price) + '원';
-      tr.appendChild(price);
-      var sum = document.createElement('td');
-      sum.className = 'num';
-      var t = expenseRowTotal_(r);
-      sum.textContent = t == null ? '' : expenseMoney_(t) + '원';
-      tr.appendChild(sum);
-      table.appendChild(tr);
-    });
-    var total = expenseRowsTotal_(rows);
-    var foot = document.createElement('tr');
-    foot.className = 'total';
-    var label = document.createElement('td');
-    label.className = 'name';
-    label.setAttribute('colspan', '3');
-    label.textContent = '총합계';
-    foot.appendChild(label);
-    var amount = document.createElement('td');
-    amount.className = 'num';
-    amount.textContent = total == null ? '–' : expenseMoney_(total) + '원';
-    foot.appendChild(amount);
-    table.appendChild(foot);
-    wrap.appendChild(table);
-    return wrap;
-  }
-
   function recordPhotoGridEl(photos, record, labelText) {
     if (!photos || !photos.length) return null;
     var grid = el('div', 'rec-photos');
@@ -7748,7 +7083,7 @@
       btn.setAttribute('aria-label', labelText + ' 크게 보기');
       btn.innerHTML = '<img loading="lazy" src="' + esc(p.thumb || p.original || '') + '" alt="' + esc(labelText) + '">';
       btn.addEventListener('click', function () {
-        openLightbox({ photos: photos, branch: record.branch, date: record.date, author: record.author, receipts: [] }, i);
+        openLightbox({ photos: photos, branch: record.branch, date: record.date, author: record.author }, i);
       });
       grid.appendChild(btn);
     });
@@ -7779,19 +7114,12 @@
     pTitle.appendChild(pGrid || el('div', 'day-empty', '작업사진이 없습니다.'));
     body.appendChild(pTitle);
 
-    var receipts = record.receipts || [];
-    if (receipts.length) {
-      var rTitle = el('div', 'rec-block');
-      rTitle.appendChild(el('div', 'rec-block-title', '📄 영수증 사진 ' + receipts.length + '장'));
-      rTitle.appendChild(recordPhotoGridEl(receipts, record, '영수증 사진'));
-      body.appendChild(rTitle);
-    }
-
-    var exp = recordExpenseTableEl(record.expenses);
-    if (exp) {
+    // 🧾 지출내역 — 같은 날짜·지점의 영수증 장부 표 (없으면 넣지 않는다)
+    var ledger = record.ledgerRows || [];
+    if (ledger.length) {
       var eTitle = el('div', 'rec-block');
-      eTitle.appendChild(el('div', 'rec-block-title', '🧾 지출내역'));
-      eTitle.appendChild(exp);
+      eTitle.appendChild(el('div', 'rec-block-title', '🧾 지출내역 (영수증 장부) · ' + ledger.length + '건'));
+      eTitle.appendChild(ledgerTableEl_(ledger));
       body.appendChild(eTitle);
     }
 
@@ -8627,11 +7955,7 @@
       record: record,
       keep: (record.photos || []).slice(),
       newPhotos: [],
-      receiptKeep: (record.receipts || []).slice(),   // 🧾 이미 붙어 있는 영수증
-      receiptNew: [],                                // 🧾 새로 올린 영수증
-      expenses: parseExpenseRows(record.expenses),   // 🧾 지출내역 표 행들 (옛 일반 글도 안전하게 읽는다)
-      saving: false,
-      saveQueued: false
+      saving: false
     };
     $('editDate').value = record.date || todayStr();
     $('editBranch').value = record.branch || '';
@@ -8647,8 +7971,6 @@
     $('editSave').disabled = false;
     renderEditBranchChips();
     renderEditPhotos();
-    renderEditReceipts();
-    renderExpenseTable('edit');
     $('editModal').hidden = false;
   }
 
@@ -8656,8 +7978,6 @@
     $('editModal').hidden = true;
     state.edit = null;
     clearNode($('editPhotoGrid'));
-    if ($('editReceiptGrid')) clearNode($('editReceiptGrid'));
-    if ($('editExpenseTable')) clearNode($('editExpenseTable'));
   }
 
   function renderEditBranchChips() {
@@ -8727,16 +8047,10 @@
       ? '사진 ' + total + '장 (기존 ' + kept + '장' +
         (added ? ' · 새로 추가 ' + added + '장 · ' + PHOTO_W + '×' + PHOTO_H + ' 변환됨' : '') + ')'
       : '사진 0장 — 사진 없이도 저장됩니다.';
-    // 🧾 영수증 글씨를 읽는 동안은 저장을 잠그고, 끝나면 원래대로 (v49)
     var btn = $('editSave');
     if (btn) {
-      if (receiptsReading('edit')) {
-        btn.textContent = '📄 영수증 글씨 읽는 중…';
-        btn.disabled = true;
-      } else {
-        btn.disabled = !!edit.saving;
-        btn.textContent = total ? '💾 수정 저장 (사진 ' + total + '장)' : '💾 수정 저장';
-      }
+      btn.disabled = !!edit.saving;
+      btn.textContent = total ? '💾 수정 저장 (사진 ' + total + '장)' : '💾 수정 저장';
     }
   }
 
@@ -8784,13 +8098,6 @@
   function saveEditFromForm() {
     var edit = state.edit;
     if (!edit || edit.saving) return;
-    if (receiptsReading('edit')) {
-      edit.saveQueued = true;
-      updateEditSummary();
-      toast('📄 영수증 글씨를 읽는 중입니다. 다 읽으면 바로 저장합니다.', 'ok');
-      return;
-    }
-    edit.saveQueued = false;
 
     var date = $('editDate').value;
     var branch = $('editBranch').value.trim();
@@ -8806,9 +8113,6 @@
     var queuedPhotos = edit.newPhotos.map(function (p) {
       return { name: p.name, mimeType: p.mimeType, base64: p.base64 || '', blob: p.blob || null };
     });
-    var queuedReceipts = (edit.receiptNew || []).map(function (p) {
-      return { name: p.name, mimeType: p.mimeType, base64: p.base64 || '', blob: p.blob || null };
-    });
     var payload = {
       id: record.id,
       expect: { date: record.date, branch: record.branch, author: record.author, registeredAt: record.registeredAt },
@@ -8820,11 +8124,8 @@
       workHours: $('editWorkHours').value.trim(),
       materials: $('editMaterials').value.trim(),
       laborCost: $('editLaborCost').value.trim(),
-      expenses: expenseRowsText(edit.expenses),
       keepPhotoUrls: edit.keep.map(function (p) { return p.id || p.original || ''; }),
-      keepReceiptUrls: (edit.receiptKeep || []).map(function (p) { return p.id || p.original || ''; }),
-      newPhotos: [],          // v30: 새 사진은 수정을 먼저 저장한 뒤 3장씩 뒤에서 올린다
-      newReceipts: []         // 🧾 영수증도 뒤에서 따로 올린다
+      newPhotos: []           // v30: 새 사진은 수정을 먼저 저장한 뒤 3장씩 뒤에서 올린다
     };
 
     edit.saving = true;
@@ -8841,13 +8142,6 @@
           kind: 'edit', target: 'record', id: record.id, date: date, branch: branch, author: author, more: compressBusy > 0, photos: queuedPhotos
         });
       }
-      // 🧾 새 영수증도 뒤에서 따로 올린다
-      if (queuedReceipts.length) {
-        enqueuePhotoUpload({
-          kind: 'edit', target: 'receipt', id: record.id, date: date, branch: branch, author: author, photos: queuedReceipts
-        });
-      }
-
       hideLoading();
       closeEditModal();
       reviveBranch(branch);
@@ -9049,17 +8343,13 @@
   if (!IS_GAS && typeof window !== 'undefined' && window) {
     window.__previewApp = {
       api: API,
-      // 🧾 지출내역 표·상세 보기·화면출력 (v49) — 확인용
+      // 🧾 영수증 장부 지출내역 표·상세 보기·화면출력 (v50) — 확인용
       state: state,
-      renderExpenseTable: renderExpenseTable,
-      addExpenseRow: addExpenseRow,
-      expenseRowsText: expenseRowsText,
-      receiptsReading: receiptsReading,
       updateSubmitBtn: updateSubmitBtn,
-      afterReceiptRead: afterReceiptRead,
       submitWriteForm: submitWriteForm,
       openRecordModal: openRecordModal,
       closeRecordModal: closeRecordModal,
+      ledgerTableEl: ledgerTableEl_,
       screenWorkLogsHtml: screenWorkLogsHtml,
       openBranchModal: openBranchModal,
       // 🔗 사진 빠른 업로드 연결 창 — 화면 상단 버튼은 v45 에서 뺐지만(2026-11-27 지시),
