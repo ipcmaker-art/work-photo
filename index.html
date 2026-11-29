@@ -1420,7 +1420,7 @@
   var IS_REMOTE = !IS_GAS && !IS_PREVIEW && !!APPS_SCRIPT_URL;
   var REMOTE_TIMEOUT = 90000;          // 조회 응답 대기 (ms)
   var REMOTE_UPLOAD_TIMEOUT = 240000;  // 사진 등록·워드 출력 대기 (ms)
-  var APP_VERSION = 'v51';  // 화면 버전 — 배포할 때마다 올린다 (v51: 지출통합·줄간격·상호 한 줄)
+  var APP_VERSION = 'v52';  // 화면 버전 — 배포할 때마다 올린다 (v52: 같은 날·같은 지점 업무일지 카드 통합)
   // 사진 장수 제한 없음 (2026-11-27 지시: "제한은 없애") — 파일 한 장 크기만 본다
   var MAX_FILE_MB = 25;
   var PHOTO_W = 800;        // 저장할 사진 가로(픽셀) — v30: 업로드 속도를 위해 800×600 으로 줄였다
@@ -6220,7 +6220,53 @@
     return wrap;
   }
 
-  /** 화면출력 본문 HTML — 일지 양식(카드) 그대로 */
+  /** 🧩 v52 — 같은 날·같은 지점 판정 키 (지출 표 통합과 같은 기준: 공백 제거·소문자) */
+  function workLogMergeKey_(r) {
+    return String((r && r.date) || '') + '\u0001' + String((r && r.branch) || '').replace(/\s+/g, '').toLowerCase();
+  }
+  /** 🧩 v52 — 같은 날·같은 지점 기록을 카드 하나로 합친다 (작성자·작업내용·자재·인원·시간·노무비·지출) */
+  function mergeWorkLogCards_(records) {
+    var cards = [], byKey = {};
+    (records || []).forEach(function (r) {
+      var key = workLogMergeKey_(r);
+      var c = byKey[key];
+      if (!c) {
+        c = { date: String((r && r.date) || ''), branch: String((r && r.branch) || ''),
+              authors: [], items: [], people: [], hours: [], materials: [], cost: [],
+              ledgerRows: [], count: 0 };
+        byKey[key] = c;
+        cards.push(c);
+      }
+      c.count++;
+      var author = String((r && r.author) || '').trim();
+      if (author && c.authors.indexOf(author) === -1) c.authors.push(author);
+      var memo = singleLineMemo(r && r.memo);
+      if (memo) c.items.push({ text: memo, author: author });
+      [['people', r && r.workPeople], ['hours', r && r.workHours], ['materials', r && r.materials], ['cost', r && r.laborCost]]
+        .forEach(function (p) {
+          var t = String(p[1] == null ? '' : p[1]).replace(/\s+/g, ' ').trim();
+          if (t && c[p[0]].indexOf(t) === -1) c[p[0]].push(t);
+        });
+      if (!c.ledgerRows.length && r && r.ledgerRows && r.ledgerRows.length) c.ledgerRows = r.ledgerRows;
+    });
+    cards.forEach(function (c) {
+      var multi = c.authors.length > 1, seen = {}, parts = [];
+      c.items.forEach(function (it) {
+        if (!it.text || seen[it.text]) return;
+        seen[it.text] = true;
+        parts.push((multi && it.author) ? '[' + it.author + '] ' + it.text : it.text);
+      });
+      c.memoText = parts.join(', ');
+      c.authorText = c.authors.join(', ');
+      c.materialsText = c.materials.join(', ');
+      c.peopleText = c.people.join(' / ');
+      c.hoursText = c.hours.join(' / ');
+      c.costText = c.cost.join(' / ');
+    });
+    return cards;
+  }
+
+  /** 화면출력 본문 HTML — 일지 양식(카드) 그대로. v52: 같은 날·같은 지점은 카드 한 장으로 통합 */
   function screenWorkLogsHtml(records, title) {
     var sorted = (records || []).slice().sort(function (a, b) {
       var ad = String(a.date || ''), bd = String(b.date || '');
@@ -6228,26 +6274,20 @@
       var ar = String(a.registeredAt || ''), br = String(b.registeredAt || '');
       return ar < br ? -1 : (ar > br ? 1 : 0);
     });
-    // 🧾 v51: 같은 날짜·같은 지점 업무일지가 여러 건이면 지출내역(영수증 장부) 표는
-    //   그 묶음의 **첫 카드에 딱 한 번**만 넣는다 (워드 일지출력도 같은 기준).
-    var ledgerShown = {};
+    var cards = mergeWorkLogCards_(sorted);
     var html = '<h1>' + spEsc_(title) + '</h1>';
-    sorted.forEach(function (r) {
-      var wd = WEEKDAY[weekdayOf(r.date)] || '';
-      var head = esc(r.date || '') + (wd ? ' (' + wd + ')' : '') + '  ' + esc(String(r.branch || '').trim() || '(지점 미지정)');
-      var author = String(r.author || '').trim();
-      var ledgerKey = String(r.date || '') + '\u0001' + String(r.branch || '').replace(/\s+/g, '');
-      var showLedger = !ledgerShown[ledgerKey];
-      ledgerShown[ledgerKey] = true;
+    cards.forEach(function (c) {
+      var wd = WEEKDAY[weekdayOf(c.date)] || '';
+      var head = esc(c.date || '') + (wd ? ' (' + wd + ')' : '') + '  ' + esc(String(c.branch || '').trim() || '(지점 미지정)');
       html += '<div class="sp-card">' +
-        '<div class="head">' + head + (author ? '<span class="author">(작성: ' + esc(author) + ')</span>' : '') + '</div>' +
-        '<div class="line"><b>작업내용:</b> ' + esc(singleLineMemo(r.memo) || '-') + '</div>' +
-        ((showLedger && r.ledgerRows && r.ledgerRows.length) ? '<div class="line"><b>지출내역</b>' + ledgerTableHtml_(r.ledgerRows) + '</div>' : '') +
-        '<div class="line"><b>소요자재:</b> ' + esc(String(r.materials || '').trim() || '-') + '</div>' +
+        '<div class="head">' + head + (c.authorText ? '<span class="author">(작성: ' + esc(c.authorText) + ')</span>' : '') + '</div>' +
+        '<div class="line"><b>작업내용:</b> ' + esc(c.memoText || '-') + '</div>' +
+        ((c.ledgerRows && c.ledgerRows.length) ? '<div class="line"><b>지출내역</b>' + ledgerTableHtml_(c.ledgerRows) + '</div>' : '') +
+        '<div class="line"><b>소요자재:</b> ' + esc(c.materialsText || '-') + '</div>' +
         '<div class="three">' +
-          '<div><b>작업인원:</b> ' + esc(String(r.workPeople || '').trim() || '-') + '</div>' +
-          '<div><b>작업시간:</b> ' + esc(String(r.workHours || '').trim() || '-') + '</div>' +
-          '<div><b>노무비:</b> ' + esc(String(r.laborCost || '').trim() || '-') + '</div>' +
+          '<div><b>작업인원:</b> ' + esc(c.peopleText || '-') + '</div>' +
+          '<div><b>작업시간:</b> ' + esc(c.hoursText || '-') + '</div>' +
+          '<div><b>노무비:</b> ' + esc(c.costText || '-') + '</div>' +
         '</div>' +
       '</div>';
     });
