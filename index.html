@@ -6224,6 +6224,23 @@
   function workLogMergeKey_(r) {
     return String((r && r.date) || '') + '\u0001' + String((r && r.branch) || '').replace(/\s+/g, '').toLowerCase();
   }
+  /** 🧩 v52 — 여러 값을 겹치지 않게 잇는다. 숫자만 같고 표기만 다른 값('2'·'2명')은 더 자세한 쪽만 */
+  function joinCardValues_(values, sep) {
+    var list = [], seen = {};
+    (values || []).forEach(function (v) {
+      var s = String(v == null ? '' : v).replace(/\s+/g, ' ').trim();
+      if (s && !seen[s]) { seen[s] = true; list.push(s); }
+    });
+    var out = [];
+    list.forEach(function (s, i) {
+      var digits = s.replace(/[^0-9]/g, '');
+      var skip = digits && list.some(function (other, j) {
+        return j !== i && other.replace(/[^0-9]/g, '') === digits && other.length > s.length;
+      });
+      if (!skip) out.push(s);
+    });
+    return out.join(sep == null ? ', ' : sep);
+  }
   /** 🧩 v52 — 같은 날·같은 지점 기록을 카드 하나로 합친다 (작성자·작업내용·자재·인원·시간·노무비·지출) */
   function mergeWorkLogCards_(records) {
     var cards = [], byKey = {};
@@ -6258,10 +6275,10 @@
       });
       c.memoText = parts.join(', ');
       c.authorText = c.authors.join(', ');
-      c.materialsText = c.materials.join(', ');
-      c.peopleText = c.people.join(' / ');
-      c.hoursText = c.hours.join(' / ');
-      c.costText = c.cost.join(' / ');
+      c.materialsText = joinCardValues_(c.materials, ', ');
+      c.peopleText = joinCardValues_(c.people, ' / ');
+      c.hoursText = joinCardValues_(c.hours, ' / ');
+      c.costText = joinCardValues_(c.cost, ' / ');
     });
     return cards;
   }
