@@ -1502,7 +1502,7 @@
   var IS_REMOTE = !IS_GAS && !IS_PREVIEW && !!APPS_SCRIPT_URL;
   var REMOTE_TIMEOUT = 90000;          // 조회 응답 대기 (ms)
   var REMOTE_UPLOAD_TIMEOUT = 240000;  // 사진 등록·워드 출력 대기 (ms)
-  var APP_VERSION = 'v54';  // 화면 버전 — 배포할 때마다 올린다 (v54: 작업완료 상세창 사진 다운로드 — 전체 ZIP·한 장씩 저장)
+  var APP_VERSION = 'v54.1';  // 화면 버전 — 배포할 때마다 올린다 (v54: 작업완료 상세창 사진 다운로드 · v54.1: 지점 30개 제한 풀기)
   // 사진 장수 제한 없음 (2026-11-27 지시: "제한은 없애") — 파일 한 장 크기만 본다
   var MAX_FILE_MB = 25;
   var PHOTO_W = 800;        // 저장할 사진 가로(픽셀) — v30: 업로드 속도를 위해 800×600 으로 줄였다
@@ -2815,7 +2815,7 @@
     store.set(LS.mockBranchesDeleted, deleted);
     local = local.filter(function (v) { return v !== target; });
     local.unshift(target);
-    store.set(LS.branches, local.slice(0, 30));
+    store.set(LS.branches, local);
     return { ok: true, branch: target, renamedFrom: newName ? name : '', branches: mockBranchNames() };
   }
 
@@ -4740,7 +4740,9 @@
       out.push(v);
     });
     // 🏷️ v53(2026-11-30 지시) — 지점 목록(드롭다운·지점 관리·목록·인쇄)은 모두 가나다순
-    return out.slice(0, 30).sort(branchCompareKo_);
+    //   ⚠️ 개수 제한 없음 (v54.1 · 2026-11-30 사용자 제보 "지점등록수가 30개야? 더 안들어가네?")
+    //      예전에는 out.slice(0, 30) 이라 서버가 30개를 넘겨줘도 화면에서 30개에서 잘렸다.
+    return out.sort(branchCompareKo_);
   }
 
   function rememberBranch(name) {
@@ -4749,8 +4751,9 @@
     var list = store.get(LS.branches, []);
     list = list.filter(function (v) { return v !== name; });
     list.unshift(name);
-    store.set(LS.branches, list.slice(0, 12));
-    state.branches = mergeBranches(list, DEFAULT_BRANCHES);
+    store.set(LS.branches, list);
+    // 화면 목록은 지금 있던 지점에 방금 쓴 지점을 더한다 (서버 목록을 깎아내지 않는다)
+    state.branches = mergeBranches(state.branches.concat(list), DEFAULT_BRANCHES);
     renderBranchChips();
     renderDatalists();
   }
@@ -4812,7 +4815,7 @@
     var box = $('branchManageList');
     if (!box) return;
     clearNode(box);
-    var names = (state.branches || []).slice(0, 60);
+    var names = (state.branches || []).slice();
     if ($('branchManageEmpty')) $('branchManageEmpty').hidden = names.length > 0;
     names.forEach(function (name, i) {
       var row = el('div', 'branch-row' + (branchState.renaming === name ? ' on' : ''));
@@ -4860,7 +4863,7 @@
       if (!res || res.ok === false) throw new Error((res && res.error) || '지점을 저장하지 못했습니다.');
       var server = Array.isArray(res.branches) ? res.branches : [];
       var local = store.get(LS.branches, []).filter(function (v) { return v !== typed && v !== oldName; });
-      store.set(LS.branches, [typed].concat(local).slice(0, 30));
+      store.set(LS.branches, [typed].concat(local));
       state.branches = mergeBranches(state.branches.concat([typed]), server);
       if (oldName) {
         state.branches = state.branches.filter(function (v) { return v !== oldName; });
@@ -8797,6 +8800,9 @@
       ledgerTableEl: ledgerTableEl_,
       screenWorkLogsHtml: screenWorkLogsHtml,
       openBranchModal: openBranchModal,
+      // 🏷️ 지점 목록 개수 제한 없음 확인용 (v54.1 — 지점 30개에서 잘리던 문제)
+      mergeBranches: mergeBranches,
+      branchNamesSorted_: branchNamesSorted_,
       // 🔗 사진 빠른 업로드 연결 창 — 화면 상단 버튼은 v45 에서 뺐지만(2026-11-27 지시),
       //    연결 상태·다시 연결은 이 함수로 그대로 쓸 수 있다.
       openDriveModal: openDriveModal,
