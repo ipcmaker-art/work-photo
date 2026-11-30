@@ -183,8 +183,9 @@
   .pb-row{display:flex; align-items:center; gap:6px; min-width:0;}
   .pb-row > *{min-width:0;}
   .pb-dates{flex:1 1 auto; display:flex; align-items:center; gap:5px; min-width:0;}
+  /* v53 — 날짜 칸이 좁아져 'YYYY-MM-DD'가 잘리지 않게 최소 폭을 지킨다(필요하면 다음 줄로 내려간다) */
   .pb-dates input[type="date"]{
-    flex:1 1 0; width:0; min-width:0; min-height:34px; height:34px; padding:1px 3px;
+    flex:1 1 auto; width:auto; min-width:126px; min-height:34px; height:34px; padding:1px 4px;
     font-size:13px; font-weight:700; text-align:center; border-radius:8px; background:#fff;
   }
   .period-sep{flex:0 0 auto; font-size:12px; font-weight:800; color:#98a2b3;}
@@ -204,6 +205,16 @@
     /* 넚은 화면에서 출력 버튼이 화면을 가로지르지 않게 — 지점은 왼쪽, 출력은 오른쪽 끝 */
     .pb-row-2 .btn-period.print{flex:0 0 auto; margin-left:auto; min-width:200px;}
     .filter-card .pb-row-2 #exportBtn{margin-left:auto;}
+  }
+  /* 좁은 화면 — 날짜·지점은 각자 한 줄을 차지하게 해서 년월일이 잘리지 않는다 */
+  @media (max-width:560px){
+    .period-bar .pb-row,
+    .filter-card .pb-row{flex-wrap:wrap;}
+    .period-bar .pb-dates,
+    .filter-card .pb-dates{flex:1 1 100%;}
+    .period-bar .cal-branch-pick,
+    .filter-card .cal-branch-pick{flex:1 1 100%; max-width:none; min-width:0;}
+    .period-bar .cal-actions .btn-period.print{flex:1 1 auto; min-width:0; margin-left:0;}
   }
 
   /* v53 — 지점명 입력칸 옆 ▾ 버튼과 가나다순 지점 목록(입력칸 아래로 펼침) */
@@ -228,11 +239,11 @@
   .branch-menu .branch-menu-item:hover{background:#f8faff; color:var(--brand);}
   .branch-menu .branch-menu-item.on{background:var(--brand-soft); color:var(--brand);}
   .branch-menu .branch-menu-empty{padding:10px 12px; font-size:12.5px; color:var(--muted);}
-  /* v53 — 달력 아래로 옮긴 조회·일지출력 줄 */
-  .cal-card .cal-actions{padding:8px 2px 0; margin-top:6px; border-top:1px solid #f3ecdf;}
-  .cal-card .cal-actions .btn-period.print{flex:1 1 auto;}
+  /* v53 — 달력 아래로 옮긴 날짜 지정 · 조회 · 일지출력 줄 */
+  .period-bar .cal-actions{padding:0; margin-top:0; border-top:0;}
+  .period-bar .cal-actions .btn-period.print{flex:1 1 auto;}
   @media (min-width:600px){
-    .cal-card .cal-actions .btn-period.print{flex:0 1 auto; margin-left:auto; min-width:180px;}
+    .period-bar .cal-actions .btn-period.print{flex:0 1 auto; margin-left:auto; min-width:180px;}
   }
 
   /* 📝 매장 요청 — 인쇄 상태 칩 (달력 아래 얇은 줄) */
@@ -717,10 +728,11 @@
     .tab{font-size:14px; padding:11px 8px;}
     main{padding:14px 18px;}
     #panel-calendar{display:grid; grid-template-columns:minmax(0,1.65fr) minmax(0,1fr); gap:14px; align-items:start;}
-    #panel-calendar > .write-card,
-    #panel-calendar > .period-bar{grid-column:1 / -1;}
-    #panel-calendar > .cal-card{grid-column:1; margin-bottom:0;}
-    #panel-calendar > .day-card{grid-column:2; margin-bottom:0; position:sticky; top:12px; max-height:calc(100vh - 24px); overflow:auto;}
+    #panel-calendar > .write-card{grid-column:1 / -1; grid-row:1;}
+    /* v53 — 달력이 맨 위, 그 아래 날짜 지정·조회·일지출력, 오른쪽은 날짜 상세 */
+    #panel-calendar > .cal-card{grid-column:1; grid-row:2; margin-bottom:0;}
+    #panel-calendar > .period-bar{grid-column:1; grid-row:3; margin-bottom:0;}
+    #panel-calendar > .day-card{grid-column:2; grid-row:2 / span 2; margin-bottom:0; position:sticky; top:12px; max-height:calc(100vh - 24px); overflow:auto;}
     #panel-requests{display:grid; grid-template-columns:minmax(0,1.65fr) minmax(0,1fr); gap:14px; align-items:start;}
     #panel-requests > .period-bar,
     #panel-requests > .cal-subbar{grid-column:1 / -1;}
@@ -788,7 +800,6 @@
     .branch-menu{background:#181b21; border-color:#2a2f3a;}
     .branch-menu .branch-menu-item{color:#e4e7ec;}
     .branch-menu .branch-menu-item:hover{background:#17233f; color:#93b4ff;}
-    .cal-card .cal-actions{border-top-color:#2a2f3a;}
     .cal-month-label{color:#e4e7ec;}
     .cal-branch-pick{background:#12151b; border-color:#2a2f3a; color:#e4e7ec;}
     .label{color:#c9d2e3;}
@@ -974,21 +985,7 @@
         </form>
       </div>
 
-      <!-- v53(2026-11-30 지시): 달력이 먼저 보이도록 상단에는 날짜·지점 필터만 두고,
-           🔍 조회 · 📄 일지출력 은 달력 아래(카드 맨 아래)로 옮겼다. -->
-      <div class="period-bar" role="group" aria-label="기간 지정 · 지점">
-        <div class="pb-row">
-          <div class="pb-dates">
-            <input type="date" id="calFrom" aria-label="시작일">
-            <span class="period-sep">~</span>
-            <input type="date" id="calTo" aria-label="종료일">
-          </div>
-          <select class="cal-branch-pick" id="calBranchPick" aria-label="지점 선택" title="지점을 고르면 달력·요약·날짜 상세·인쇄가 그 지점만 보여 줍니다">
-            <option value="">전체 지점</option>
-          </select>
-        </div>
-      </div>
-
+      <!-- v53(2026-11-30 지시): 달력이 맨 위에 바로 보이도록 **날짜 지정·지점·조회·일지출력 모두 달력 아래로** 옮겼다. -->
       <div class="card cal-card">
         <div class="cal-monthbar">
           <button type="button" class="cal-nav" id="calPrev" aria-label="이전 달" title="이전 달">◀</button>
@@ -1000,8 +997,21 @@
         </div>
         <div class="cal-grid" id="calGrid"></div>
         <div class="cal-summary" id="calSummary"></div>
-        <!-- v53: 조회·일지출력은 달력 아래 -->
-        <div class="pb-row pb-row-2 cal-actions" role="group" aria-label="조회 · 일지출력">
+      </div>
+
+      <!-- v53 — 달력 아래: 날짜 지정 · 지점 · 🔍 조회 · 📄 일지출력 -->
+      <div class="period-bar" role="group" aria-label="날짜 지정 · 지점 · 조회 · 일지출력">
+        <div class="pb-row">
+          <div class="pb-dates">
+            <input type="date" id="calFrom" aria-label="시작일">
+            <span class="period-sep">~</span>
+            <input type="date" id="calTo" aria-label="종료일">
+          </div>
+          <select class="cal-branch-pick" id="calBranchPick" aria-label="지점 선택" title="지점을 고르면 달력·요약·날짜 상세·인쇄가 그 지점만 보여 줍니다">
+            <option value="">전체 지점</option>
+          </select>
+        </div>
+        <div class="pb-row pb-row-2 cal-actions">
           <button type="button" class="btn-period search" id="calSearch" title="이 기간으로 달력을 맞추고 내역을 조회합니다">🔍 조회</button>
           <button type="button" class="btn-period print" id="calPrint" title="지점과 기간을 골라 공사완료 업무일지를 워드(.docx)로 내려받습니다 (사진 없음, 날짜 오름차순 = 1일부터)">📄 일지출력</button>
         </div>
