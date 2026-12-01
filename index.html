@@ -12,6 +12,11 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="작업사진">
 <meta name="description" content="지점 작업사진을 등록하고 캘린더·내역으로 확인하는 웹앱">
+<!-- 📷 v58 — 사진 CDN(lh3.googleusercontent.com)을 미리 연결해 썸네일 첫 로딩을 앞당긴다 -->
+<link rel="preconnect" href="https://lh3.googleusercontent.com" crossorigin>
+<link rel="dns-prefetch" href="https://lh3.googleusercontent.com">
+<link rel="preconnect" href="https://drive.google.com">
+<link rel="dns-prefetch" href="https://drive.google.com">
 <title>작업사진 등록</title>
 <style>
   :root{
@@ -1327,12 +1332,12 @@
       <h2 id="staffTitle">👥 직원 관리</h2>
       <button type="button" class="modal-close" id="staffClose" aria-label="닫기">✕</button>
     </div>
-    <div class="edit-meta">비밀번호는 각자 정합니다(휴대폰 뒷번호 4자리 또는 <b>영문·숫자·특수문자 4~40자</b>). 여기에 등록된 비밀번호만 로그인할 수 있고,<br>직원은 <b>작업사진 등록과 본인 글 수정</b>만 할 수 있습니다. 삭제는 <b>최고관리자</b>만 가능하고, 최고관리자는 여기서 <b>다른 직원에게도 최고관리자</b>를 줄 수 있습니다.</div>
+    <div class="edit-meta">비밀번호는 각자 정합니다(<b>영문·숫자·특수문자를 모두 넣은 4~40자</b>, 예: <code>jbg1!</code>). 이미 쓰고 있는 예전 비밀번호(휴대폰 뒷번호 4자리 등)는 그대로 로그인되고, 새로 정하거나 바꿀 때만 이 규칙을 지키면 됩니다. 여기에 등록된 비밀번호만 로그인할 수 있고,<br>직원은 <b>작업사진 등록과 본인 글 수정</b>만 할 수 있습니다. 삭제는 <b>최고관리자</b>만 가능하고, 최고관리자는 여기서 <b>다른 직원에게도 최고관리자</b>를 줄 수 있습니다.</div>
     <div class="field">
       <div class="staff-add">
         <div>
           <div class="label"><span>비밀번호</span></div>
-          <input type="text" id="staffNo" maxlength="40" placeholder="예) 3653 또는 chun!2026" aria-label="직원 비밀번호">
+          <input type="text" id="staffNo" maxlength="40" placeholder="예) jbg1! (영문+숫자+특수문자 4~40자)" aria-label="직원 비밀번호">
         </div>
         <div>
           <div class="label"><span>이름</span></div>
@@ -2225,6 +2230,11 @@
     var original = String(payload.originalNo || '').trim();
     var at = -1;
     list.forEach(function (s, i) { if (s.no === original) at = i; });
+    // 🔒 v58: 비밀번호를 새로 정하거나 바꿀 때만 규칙 검사 (서버와 같음)
+    if (at < 0 || list[at].no !== no) {
+      var pwProblem = passwordPolicyProblem(no);
+      if (pwProblem) return Promise.resolve({ ok: false, error: pwProblem });
+    }
     var clash = -1;
     list.forEach(function (s, i) { if (s.no === no) clash = i; });
     if (clash > -1 && clash !== at) return Promise.resolve({ ok: false, error: '이미 등록된 번호·비밀번호입니다. (값: ' + no + ')' });
@@ -3307,8 +3317,8 @@
       parts.push('<p style="font-size:10pt; font-weight:700; margin:10pt 0 2pt 0">' + esc(label) + '</p>');
       parts.push('<p style="font-size:10pt; margin:0 0 4pt 0">' + esc(r.task || '(내용 없음)') + '</p>');
       parts.push('<p style="margin:0">' + (r.photos || []).map(function (p) {
-        return '<img src="' + esc(p.thumb || p.original || '') + '" alt="요청 사진" ' +
-          'style="width:6cm;height:4cm;object-fit:contain;margin:0 1.5mm 1.5mm 0">';
+        return '<img decoding="async" src="' + esc(p.thumb || p.original || '') + '" alt="요청 사진" ' +
+          'onerror="thumbFallback(this)" style="width:6cm;height:4cm;object-fit:contain;margin:0 1.5mm 1.5mm 0">';
       }).join('') + '</p>');
     });
     return parts.join('');
@@ -3366,8 +3376,8 @@
       (String(r.branch || '').trim() || '(지점 미지정)');
     var cell = 'border:1px solid #595959; padding:2pt 3pt; font-size:10pt; vertical-align:middle;';
     var photos = (r.photos || []).map(function (p) {
-      return '<img src="' + esc(p.thumb || p.original || '') + '" alt="요청 사진" ' +
-        'style="width:6cm;height:4cm;object-fit:contain;margin:0 1.5mm 1.5mm 0">';
+      return '<img decoding="async" src="' + esc(p.thumb || p.original || '') + '" alt="요청 사진" ' +
+        'onerror="thumbFallback(this)" style="width:6cm;height:4cm;object-fit:contain;margin:0 1.5mm 1.5mm 0">';
     }).join('');
     var html = '<html><head><meta charset="utf-8"><title>' + esc(title) + '</title>' +
       '<style>@page{size:A4;margin:10mm} table{border-collapse:collapse; width:100%;}</style></head><body>' +
@@ -3429,6 +3439,26 @@
       .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
       .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
   }
+
+  /* 📷 v58 (2026-12-02 지시) — 사진 썸네일이 안 뜨면 한 번만 옛 주소로 다시 받는다.
+     서버는 리다이렉트 없는 직통 CDN(lh3.googleusercontent.com/d/{id}=w180)을 주는데,
+     아주 오래된 파일 등으로 그 주소가 막히면 drive.google.com/thumbnail?id=...&sz=w180 으로 폴백한다.
+     두 번 다 실패하면 흐리게 표시한다(예전과 같은 표시). */
+  function thumbFallback(img) {
+    try {
+      if (!img) return;
+      var src = String(img.getAttribute('src') || img.src || '');
+      var lh = src.match(/lh3\.googleusercontent\.com\/d\/([A-Za-z0-9_-]{10,})/);
+      if (lh && img.dataset && img.dataset.fallback !== '1') {
+        img.dataset.fallback = '1';
+        var w = (src.match(/=w(\d+)/) || [])[1] || '180';
+        img.src = 'https://drive.google.com/thumbnail?id=' + lh[1] + '&sz=w' + w;
+        return;
+      }
+    } catch (e) { /* 무시하고 흐리게 */ }
+    if (img && img.style) img.style.opacity = 0.15;
+  }
+  if (typeof window !== 'undefined' && window) window.thumbFallback = thumbFallback;
   // 노무비 입력칸 표시 — 숫자만 적었으면 150,000원 처럼 바꾸고, 글자가 섞이면 그대로 둔다.
   function formatLaborInput(value) {
     var s = String(value == null ? '' : value).trim();
@@ -4655,6 +4685,32 @@
       (row.no === AUTH.no ? '<br><b>내 비밀번호를 바꾸면 다음 로그인부터 새 비밀번호로 들어갑니다.</b>' : '');
   }
 
+  /* ------------------------------------------------------------------
+   * 🔒 비밀번호 규칙 (v58 · 2026-12-02) — 서버(Code.gs passwordPolicyProblem_)와 같은 규칙.
+   *   새로 정하거나 바꾼 비밀번호만: 영문 + 숫자 + 특수문자를 모두 넣은 4~40자.
+   *   이미 쓰고 있는 예전 비밀번호(휴대폰 뒷번호 4자리 등)는 그대로 로그인된다.
+   * ------------------------------------------------------------------ */
+  var PASSWORD_SPECIAL_CHARS = '!@#$%^&*()_-+={}[];:\'",.<>/?\\|~`';
+
+  function passwordPolicyProblem(pw) {
+    var raw = String(pw == null ? '' : pw).trim();
+    if (!raw) return '비밀번호를 넣어 주세요.';
+    if (raw.length < 4) return '비밀번호는 4자 이상으로 넣어 주세요.';
+    if (raw.length > 40) return '비밀번호는 40자 이내로 넣어 주세요.';
+    var hasLetter = false, hasDigit = false, hasSpecial = false;
+    for (var i = 0; i < raw.length; i++) {
+      var ch = raw.charAt(i);
+      if (/[A-Za-z]/.test(ch)) { hasLetter = true; continue; }
+      if (/[0-9]/.test(ch)) { hasDigit = true; continue; }
+      if (PASSWORD_SPECIAL_CHARS.indexOf(ch) >= 0) { hasSpecial = true; continue; }
+      return '비밀번호에는 영문·숫자·특수문자만 쓸 수 있습니다. (띄어쓰기·한글은 넣을 수 없습니다)';
+    }
+    if (!hasLetter || !hasDigit || !hasSpecial) {
+      return '비밀번호는 영문·숫자·특수문자를 모두 넣어 4자 이상으로 정해 주세요. (예: jbg1!)';
+    }
+    return '';
+  }
+
   function saveStaffFromForm() {
     if (!isSuperAdmin()) { toast('직원 관리는 최고관리자만 할 수 있습니다.', 'err'); return; }
     // v46: 영문·숫자·특수문자 비밀번호도 그대로 쓴다 (앞뒤 공백만 지운다)
@@ -4667,6 +4723,11 @@
     if (!name) { toast('이름을 입력해 주세요.', 'err'); $('staffName').focus(); return; }
 
     var editing = staffState.editing;
+    // 🔒 v58: 비밀번호를 새로 정하거나 바꿀 때만 규칙 검사(이름·권한만 고치는 경우는 통과)
+    if (!editing || String(editing.no) !== no) {
+      var pwProblem = passwordPolicyProblem(no);
+      if (pwProblem) { toast(pwProblem, 'err'); $('staffNo').focus(); return; }
+    }
     var btn = $('staffSave');
     if (btn.disabled) return;
     btn.disabled = true;
@@ -5699,7 +5760,7 @@
       var d = document.createElement('div');
       d.className = 'photo-item existing';
       d.innerHTML =
-        '<img src="' + esc(p.thumb || p.original || '') + '" alt="예정작업 사진">' +
+        '<img decoding="async" src="' + esc(p.thumb || p.original || '') + '" alt="예정작업 사진" onerror="thumbFallback(this)">' +
         '<button type="button" class="del" aria-label="사진 빼기">✕</button>' +
         '<span class="badge-size">예정작업</span>';
       d.querySelector('.del').addEventListener('click', function () {
@@ -5935,7 +5996,7 @@
       var thumbs = photos.slice(0, 6).map(function (p, pi) {
         var more = (pi === 5 && photos.length > 6) ? '<span class="more">+' + (photos.length - 5) + '</span>' : '';
         return '<button type="button" class="thumb" data-record="' + ri + '" data-photo="' + pi + '" aria-label="사진 크게 보기">' +
-          '<img loading="lazy" src="' + esc(p.thumb) + '" alt="작업사진" onerror="this.style.opacity=.15">' + more + '</button>';
+          '<img loading="lazy" decoding="async" src="' + esc(p.thumb) + '" alt="작업사진" onerror="thumbFallback(this)">' + more + '</button>';
       }).join('');
       return '<article class="record">' +
         '<div class="record-top">' +
@@ -7498,7 +7559,7 @@
         var btn = el('button', 'rec-thumb');
         btn.setAttribute('type', 'button');
         btn.setAttribute('aria-label', '사진 크게 보기');
-        btn.innerHTML = '<img loading="lazy" src="' + esc(p.thumb) + '" alt="작업사진" onerror="this.style.opacity=.15">';
+        btn.innerHTML = '<img loading="lazy" decoding="async" src="' + esc(p.thumb) + '" alt="작업사진" onerror="thumbFallback(this)">';
         if (i === preview - 1 && photos.length > preview) {
           btn.appendChild(el('span', 'more', '+' + (photos.length - preview) + '장 더'));
         }
@@ -7553,7 +7614,7 @@
       var btn = el('button', 'rec-thumb');
       btn.setAttribute('type', 'button');
       btn.setAttribute('aria-label', labelText + ' 크게 보기');
-      btn.innerHTML = '<img loading="lazy" src="' + esc(p.thumb || p.original || '') + '" alt="' + esc(labelText) + '">';
+      btn.innerHTML = '<img loading="lazy" decoding="async" src="' + esc(p.thumb || p.original || '') + '" alt="' + esc(labelText) + '" onerror="thumbFallback(this)">';
       btn.addEventListener('click', function () {
         openLightbox({ photos: photos, branch: record.branch, date: record.date, author: record.author }, i);
       });
@@ -7961,7 +8022,7 @@
       var btn = el('button', 'sched-photo');
       btn.setAttribute('type', 'button');
       btn.setAttribute('aria-label', '사진 크게 보기');
-      btn.innerHTML = '<img loading="lazy" src="' + esc(p.thumb || p.original || '') + '" alt="첨부 사진" onerror="this.style.opacity=.15">';
+      btn.innerHTML = '<img loading="lazy" decoding="async" src="' + esc(p.thumb || p.original || '') + '" alt="첨부 사진" onerror="thumbFallback(this)">';
       btn.addEventListener('click', function () { openLightbox(record, i); });
       box.appendChild(btn);
     });
@@ -8489,6 +8550,8 @@
     var img = document.createElement('img');
     img.setAttribute('alt', '작업사진');
     img.setAttribute('loading', 'lazy');
+    img.setAttribute('decoding', 'async');
+    img.onerror = function () { thumbFallback(img); };
     img.src = src;
     box.appendChild(img);
     box.appendChild(el('span', 'badge-size', badgeText));
@@ -8649,9 +8712,19 @@
     if (!p) return;
     var img = $('lbImage');
     img.onerror = null;
+    if (img.dataset) delete img.dataset.fallback;
     img.src = p.original || p.thumb;
     img.onerror = function () {
-      if (img.src === p.thumb) return;
+      // ① 직통 CDN(lh3) → ② 옛 드라이브 큰 그림 → ③ 목록 썸네일
+      var src = String(img.src || img.getAttribute('src') || '');
+      var lh = src.match(/lh3\.googleusercontent\.com\/d\/([A-Za-z0-9_-]{10,})/);
+      var step = (img.dataset && img.dataset.fallback) || '';
+      if (lh && step === '') {
+        img.dataset.fallback = '1';
+        img.src = 'https://drive.google.com/thumbnail?id=' + lh[1] + '&sz=w1600';
+        return;
+      }
+      if (String(img.src || '') === String(p.thumb || '')) return;
       img.src = p.thumb;
     };
     $('lbTitle').textContent = (lb.meta.branch || '') + ' · ' + formatDateLabel(lb.meta.date);
@@ -8947,6 +9020,8 @@
       applyBranchInputMode: applyBranchInputMode,
       branchChoiceProblem_: branchChoiceProblem_,
       rememberBranchLegacy_: rememberBranchLegacy_,
+      // 🔒 v58 — 새 비밀번호는 영문+숫자+특수문자 모두 (기존 계정 로그인은 그대로)
+      passwordPolicyProblem: passwordPolicyProblem,
       // 🔗 사진 빠른 업로드 연결 창 — 화면 상단 버튼은 v45 에서 뺐지만(2026-11-27 지시),
       //    연결 상태·다시 연결은 이 함수로 그대로 쓸 수 있다.
       openDriveModal: openDriveModal,
