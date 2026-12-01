@@ -227,6 +227,9 @@
   /* v53 — 지점명 입력칸 옆 ▾ 버튼과 가나다순 지점 목록(입력칸 아래로 펼침) */
   .branch-field{position:relative; display:flex; align-items:stretch; gap:6px;}
   .branch-field > input{flex:1 1 auto; min-width:0;}
+  /* v57 — 관리자·직원은 지점명을 고르기만 한다 (읽기 전용 칸으로 보이게) */
+  .branch-field > input.branch-pick-only{cursor:pointer; background:#fbfcfe; color:#101828; font-weight:700;}
+  .branch-field > input.branch-pick-only:focus{outline:none; border-color:#c7d7fe; box-shadow:0 0 0 2px rgba(29,78,216,.12);}
   .branch-pick-btn{
     flex:0 0 auto; width:46px; border-radius:10px; border:1px solid var(--line); background:#fff;
     color:#344054; font-size:15px; font-weight:800; line-height:1;
@@ -820,6 +823,7 @@
     .btn-period.search{background:#17233f; color:#93b4ff; border-color:#2b4270;}
     .cal-nav{background:#12151b; border-color:#2a2f3a; color:#c9d2e3;}
     .branch-pick-btn{background:#12151b; border-color:#2a2f3a; color:#e4e7ec;}
+    .branch-field > input.branch-pick-only{background:#12151b; color:#e4e7ec;}
     .branch-menu{background:#181b21; border-color:#2a2f3a;}
     .branch-menu .branch-menu-item{color:#e4e7ec;}
     .branch-menu .branch-menu-item:hover{background:#17233f; color:#93b4ff;}
@@ -939,12 +943,12 @@
             <div class="field">
               <div class="label"><span>지점명</span><span class="req">필수</span></div>
               <div class="branch-field">
-                <input type="text" id="inputBranch" list="branchList" placeholder="지점명을 선택하거나 직접 입력" required>
+                <input type="text" id="inputBranch" list="branchList" placeholder="지점명을 선택하거나 직접 입력">
                 <button type="button" class="branch-pick-btn" id="inputBranchPick" aria-label="지점 목록 펼치기" aria-expanded="false" title="지점 목록을 가나다순으로 펼칩니다 (직접 입력도 됩니다)">▾</button>
                 <div class="branch-menu" id="inputBranchMenu" hidden></div>
               </div>
               <datalist id="branchList"></datalist>
-              <div class="hint" style="margin:0">▾ 를 누르면 지점 목록이 가나다순으로 펼쳐집니다. 새 지점은 그냥 입력하시면 경리 지출장부(두 앱이 함께 쓰는 장부)의 지점 목록에도 함께 등록됩니다.</div>
+              <div class="hint" id="inputBranchHint" style="margin:0">▾ 를 누르면 지점 목록이 가나다순으로 펼쳐집니다. 새 지점은 그냥 입력하시면 경리 지출장부(두 앱이 함께 쓰는 장부)의 지점 목록에도 함께 등록됩니다.</div>
             </div>
 
             <div class="field" hidden>
@@ -1176,11 +1180,11 @@
     <div class="field">
       <div class="label"><span>지점명</span><span class="req">필수</span></div>
       <div class="branch-field">
-        <input type="text" id="schedBranch" list="branchList" placeholder="지점명을 선택하거나 직접 입력" required>
+        <input type="text" id="schedBranch" list="branchList" placeholder="지점명을 선택하거나 직접 입력">
         <button type="button" class="branch-pick-btn" id="schedBranchPick" aria-label="지점 목록 펼치기" aria-expanded="false" title="지점 목록을 가나다순으로 펼칩니다 (직접 입력도 됩니다)">▾</button>
         <div class="branch-menu" id="schedBranchMenu" hidden></div>
       </div>
-      <div class="hint">▾ 를 누르면 지점 목록이 가나다순으로 펼쳐집니다. 새 지점은 그냥 입력하시면 다음부터 목록에 나옵니다.</div>
+      <div class="hint" id="schedBranchHint">▾ 를 누르면 지점 목록이 가나다순으로 펼쳐집니다. 새 지점은 그냥 입력하시면 다음부터 목록에 나옵니다.</div>
     </div>
     <div class="field">
       <div class="label"><span>요청 내용</span><span class="req">필수</span></div>
@@ -1222,10 +1226,11 @@
     <div class="field">
       <div class="label"><span>지점명</span><span class="req">필수</span></div>
       <div class="branch-field">
-        <input type="text" id="workBranch" list="branchList" placeholder="지점명을 선택하거나 직접 입력" required>
+        <input type="text" id="workBranch" list="branchList" placeholder="지점명을 선택하거나 직접 입력">
         <button type="button" class="branch-pick-btn" id="workBranchPick" aria-label="지점 목록 펼치기" aria-expanded="false" title="지점 목록을 가나다순으로 펼칩니다 (직접 입력도 됩니다)">▾</button>
         <div class="branch-menu" id="workBranchMenu" hidden></div>
       </div>
+      <div class="hint" id="workBranchHint">▾ 를 누르면 지점 목록이 가나다순으로 펼쳐집니다.</div>
     </div>
     <div class="field">
       <div class="label"><span>작업 내용</span><span class="optional">선택</span></div>
@@ -1267,11 +1272,11 @@
     <div class="field">
       <div class="label"><span>지점명</span><span class="req">필수</span></div>
       <div class="branch-field">
-        <input type="text" id="editBranch" list="branchList" placeholder="지점명을 선택하거나 직접 입력" required>
+        <input type="text" id="editBranch" list="branchList" placeholder="지점명을 선택하거나 직접 입력">
         <button type="button" class="branch-pick-btn" id="editBranchPick" aria-label="지점 목록 펼치기" aria-expanded="false" title="지점 목록을 가나다순으로 펼칩니다 (직접 입력도 됩니다)">▾</button>
         <div class="branch-menu" id="editBranchMenu" hidden></div>
       </div>
-      <div class="hint">▾ 를 누르면 지점 목록이 가나다순으로 펼쳐집니다. 새 지점은 그냥 입력하시면 다음부터 목록에 나옵니다.</div>
+      <div class="hint" id="editBranchHint">▾ 를 누르면 지점 목록이 가나다순으로 펼쳐집니다. 새 지점은 그냥 입력하시면 다음부터 목록에 나옵니다.</div>
     </div>
     <div class="field" hidden>
       <div class="label"><span>작성자</span><span class="optional">자동</span></div>
@@ -4464,6 +4469,7 @@
     $('loginScreen').hidden = true;
     $('appRoot').hidden = false;
     applyRole();
+    applyBranchInputMode();   // 🔒 v57 — 최고관리자만 직접 입력, 관리자·직원은 목록에서 고르기만
 
     var today = todayStr();
     if (!$('inputDate').value) $('inputDate').value = today;
@@ -4729,6 +4735,7 @@
       AUTH.checked = true;
       saveSession({ token: AUTH.token, no: AUTH.no, name: AUTH.name, role: AUTH.role });
       applyRole();
+      applyBranchInputMode();   // 🔒 v57 — 권한이 바뀌면 지점 입력칸도 고르기 전용/입력 가능으로 다시 맞춘다
     }).catch(function () {
       // 서버에 잠깐 닿지 않아도 저장된 세션으로 화면은 연다 (자료를 받을 때 다시 안내)
     });
@@ -4915,6 +4922,98 @@
   // 지금 펼쳐진 지점 목록의 입력칸 id (한 번에 하나만 열린다)
   var branchMenuOpenId_ = '';
 
+  // 🔒 v57 (2026-12-01 지시 "일지등록에 지점을 입력 못하고 선택만할수 있도록 수정해" +
+  //        "최고관리자만 열어줘") — 지점명은 영수증 장부 목록에서 **고르기만** 한다.
+  //   · 최고관리자 : 예전처럼 ▾ 목록 + 직접 입력
+  //   · 관리자·직원 : ▾ 목록에서 고르기만 (입력칸은 읽기 전용 — 폰 키보드도 뜨지 않는다)
+  var BRANCH_HINT_TEXT = {
+    inputBranch: {
+      edit: '▾ 를 누르면 지점 목록이 가나다순으로 펼쳐집니다. 새 지점은 그냥 입력하시면 경리 지출장부(두 앱이 함께 쓰는 장부)의 지점 목록에도 함께 등록됩니다.',
+      pick: '▾ 를 누르면 등록된 지점 목록이 가나다순으로 펼쳐집니다. 목록에서 고르면 됩니다. (직접 입력은 최고관리자만)'
+    },
+    workBranch: {
+      edit: '▾ 를 누르면 지점 목록이 가나다순으로 펼쳐집니다. 새 지점은 그냥 입력하시면 다음부터 목록에 나옵니다.',
+      pick: '▾ 를 누르면 등록된 지점 목록이 가나다순으로 펼쳐집니다. 목록에서 고르면 됩니다. (직접 입력은 최고관리자만)'
+    },
+    schedBranch: {
+      edit: '▾ 를 누르면 지점 목록이 가나다순으로 펼쳐집니다. 새 지점은 그냥 입력하시면 다음부터 목록에 나옵니다.',
+      pick: '▾ 를 누르면 등록된 지점 목록이 가나다순으로 펼쳐집니다. 목록에서 고르면 됩니다. (직접 입력은 최고관리자만)'
+    },
+    editBranch: {
+      edit: '▾ 를 누르면 지점 목록이 가나다순으로 펼쳐집니다. 새 지점은 그냥 입력하시면 다음부터 목록에 나옵니다.',
+      pick: '▾ 를 누르면 등록된 지점 목록이 가나다순으로 펼쳐집니다. 목록에서 고르면 됩니다. (직접 입력은 최고관리자만)'
+    }
+  };
+
+  /** 로그인한 권한에 맞춰 지점 입력칸을 '고르기 전용' 또는 '입력 가능'으로 바꾼다 */
+  function applyBranchInputMode() {
+    var superAdmin = isSuperAdmin();
+    BRANCH_INPUTS.forEach(function (id) {
+      var input = $(id);
+      if (!input) return;
+      if (superAdmin) {
+        // 최고관리자 — 예전 그대로 직접 입력도 된다
+        input.removeAttribute('readonly');
+        input.removeAttribute('aria-readonly');
+        input.removeAttribute('inputmode');
+        if (!input.getAttribute('list')) input.setAttribute('list', 'branchList');
+        input.placeholder = '지점명을 선택하거나 직접 입력';
+        input.classList.remove('branch-pick-only');
+      } else {
+        // 관리자·직원 — 목록에서 고르기만. readonly + inputmode=none 이라 폰 키보드가 뜨지 않는다.
+        input.setAttribute('readonly', 'readonly');
+        input.setAttribute('aria-readonly', 'true');
+        input.setAttribute('inputmode', 'none');
+        input.removeAttribute('list');
+        input.placeholder = '지점을 목록에서 선택하세요 (▾)';
+        input.classList.add('branch-pick-only');
+      }
+      var hint = $(id + 'Hint'), texts = BRANCH_HINT_TEXT[id];
+      if (hint && texts) hint.textContent = superAdmin ? texts.edit : texts.pick;
+      var btn = $(id + 'Pick');
+      if (btn) {
+        btn.title = superAdmin
+          ? '지점 목록을 가나다순으로 펼칩니다 (직접 입력도 됩니다)'
+          : '지점 목록을 가나다순으로 펼칩니다 (목록에서 고르기만) — 전 화면 공통';
+        btn.setAttribute('aria-label', superAdmin ? '지점 목록 펼치기' : '지점 목록에서 선택');
+      }
+    });
+    // 목록이 펼쳐져 있으면 지금 권한 기준으로 다시 그린다
+    if (branchMenuOpenId_) fillBranchMenu_(branchMenuOpenId_);
+  }
+
+  /** 이 칸의 지점이 저장해도 되는 값인지 — 문제가 있으면 안내 문구를 돌려준다 */
+  function branchChoiceProblem_(id) {
+    var input = $(id);
+    var value = String((input && input.value) || '').trim();
+    if (!value) {
+      return isSuperAdmin() ? '지점명을 입력해 주세요.' : '지점을 목록에서 선택해 주세요.';
+    }
+    if (isSuperAdmin()) return '';
+    if ((state.branches || []).indexOf(value) > -1) return '';
+    // 예전 기록·예정작업에서 그대로 넘어온 옛 지점명(지금 목록에 없음)은 그대로 저장한다
+    if (state.branchLegacy && state.branchLegacy[id] === value) return '';
+    return "'" + value + "' 은(는) 지금 지점 목록에 없습니다. ▾ 목록에서 골라 주세요.";
+  }
+
+  /** 창을 열 때 원래 들어 있던 지점명을 기억해 둔다 (옛 지점명 보존용) */
+  function rememberBranchLegacy_(id) {
+    if (!state.branchLegacy) state.branchLegacy = {};
+    var input = $(id);
+    state.branchLegacy[id] = String((input && input.value) || '').trim();
+  }
+
+  /** 저장 전 지점 검사 — 문제가 있으면 안내하고 ▾ 목록을 펼쳐 준다 */
+  function blockBranchSave_(id) {
+    var problem = branchChoiceProblem_(id);
+    if (!problem) return false;
+    toast(problem, 'err');
+    var input = $(id);
+    if (input && typeof input.focus === 'function') { try { input.focus(); } catch (e) {} }
+    if (!isSuperAdmin() && branchMenuOpenId_ !== id) toggleBranchMenu_(id);
+    return true;
+  }
+
   /** 한글 가나다순 비교 */
   function branchCompareKo_(a, b) {
     return String(a == null ? '' : a).localeCompare(String(b == null ? '' : b), 'ko');
@@ -4997,7 +5096,18 @@
       var input = $(id);
       if (input) {
         input.addEventListener('keydown', function (ev) {
-          if (ev && ev.key === 'Escape') closeBranchMenu_(id);
+          if (ev && ev.key === 'Escape') { closeBranchMenu_(id); return; }
+          // 🔒 v57: 고르기 전용일 때는 글쇠로 지점명을 바꾸지 못한다 (탭·엔터·방향키는 그대로)
+          if (!isSuperAdmin() && ev && ev.key && ev.key !== 'Tab' && ev.key !== 'Enter' &&
+              !ev.metaKey && !ev.ctrlKey && !ev.altKey && ev.preventDefault) {
+            ev.preventDefault();
+          }
+        });
+        // 🔒 v57: 고르기 전용이면 칸을 누를 때 바로 지점 목록이 펼쳐진다 (폰에서 한 번에 고르기)
+        input.addEventListener('click', function (ev) {
+          if (isSuperAdmin()) return;
+          if (ev && ev.stopPropagation) ev.stopPropagation();
+          if (branchMenuOpenId_ !== id) toggleBranchMenu_(id);
         });
       }
     });
@@ -5655,7 +5765,8 @@
 
     // 날짜·지점만 고르면 나머지(작업내용·인원·시간·자재·노무비·사진)는 비어 있어도 저장된다.
     if (!date) { toast('작업 날짜를 선택해 주세요.', 'err'); $('inputDate').focus(); return; }
-    if (!branch) { toast('지점명을 입력해 주세요.', 'err'); $('inputBranch').focus(); return; }
+    // 🔒 v57 — 지점은 목록에서 고른 것만 저장한다 (최고관리자는 직접 입력도 된다)
+    if (blockBranchSave_('inputBranch')) return;
 
     rememberAuthor(author);
     rememberBranch(branch);
@@ -7088,6 +7199,7 @@
     };
     $('inputDate').value = plan.date;
     $('inputBranch').value = plan.branch;
+    rememberBranchLegacy_('inputBranch');   // 🔒 v57 — 옛 지점명 기록도 그대로 이어받는다
     if (plan.task) $('inputMemo').value = plan.task;
     $('inputAuthor').value = AUTH.name || '';
     state.copyPhotos = [];
@@ -7231,6 +7343,7 @@
       : '';
     $('workDate').value = date;
     $('workBranch').value = plan ? (plan.branch || '') : (state.cal.branch || $('inputBranch').value.trim() || state.branches[0] || '');
+    rememberBranchLegacy_('workBranch');   // 🔒 v57 — 옛 지점명 일정도 그대로 이어받는다
     $('workTask').value = plan ? (plan.task || '') : '';
     $('workAuthor').value = AUTH.name || (plan && plan.author) || '';
     $('workMemo').value = plan ? (plan.memo || '') : '';
@@ -7265,7 +7378,8 @@
       images: []            // v30: 사진은 저장이 끝난 뒤 3장씩 뒤에서 올린다
     };
     if (!payload.date) { toast('예정 날짜를 선택해 주세요.', 'err'); return; }
-    if (!payload.branch) { toast('지점명을 입력해 주세요.', 'err'); return; }
+    // 🔒 v57 — 지점은 목록에서 고른 것만 저장한다
+    if (blockBranchSave_('workBranch')) return;
 
     var editing = state.workEdit;
     var btn = $('workSave');
@@ -7938,6 +8052,7 @@
     state.copyPhotos = [];
     $('inputDate').value = plan.date;
     $('inputBranch').value = plan.branch;
+    rememberBranchLegacy_('inputBranch');   // 🔒 v57 — 옛 지점명 요청도 그대로 이어받는다
     if (plan.task) $('inputMemo').value = plan.task;
     $('inputAuthor').value = AUTH.name || '';
     renderBranchChips();
@@ -8151,6 +8266,7 @@
       : '';
     $('schedDate').value = date;
     $('schedBranch').value = plan ? (plan.branch || '') : (state.req.branch || $('inputBranch').value.trim() || state.branches[0] || '');
+    rememberBranchLegacy_('schedBranch');   // 🔒 v57 — 옛 지점명 요청도 그대로 이어받는다
     $('schedTask').value = plan ? (plan.task || '') : '';
     // 새 요청의 요청자 — 직원은 자기 이름으로(서버도 그렇게 저장한다), 관리자는 마지막에 쓴 이름
     $('schedAuthor').value = plan ? (plan.author || '')
@@ -8187,7 +8303,8 @@
       images: []            // v30: 사진은 저장이 끝난 뒤 3장씩 뒤에서 올린다
     };
     if (!payload.date) { toast('요청 날짜를 선택해 주세요.', 'err'); return; }
-    if (!payload.branch) { toast('지점명을 입력해 주세요.', 'err'); return; }
+    // 🔒 v57 — 지점은 목록에서 고른 것만 저장한다
+    if (blockBranchSave_('schedBranch')) return;
     if (!payload.task) { toast('요청 내용을 입력해 주세요.', 'err'); return; }
 
     var editing = state.schedEdit;
@@ -8318,6 +8435,7 @@
     };
     $('editDate').value = record.date || todayStr();
     $('editBranch').value = record.branch || '';
+    rememberBranchLegacy_('editBranch');   // 🔒 v57 — 지금 목록에 없는 옛 지점명이면 그대로 보존
     $('editAuthor').value = record.author || AUTH.name || '';
     $('editMemo').value = record.memo || '';
     $('editWorkPeople').value = record.workPeople || '';
@@ -8451,7 +8569,8 @@
     var memo = $('editMemo').value.trim();
 
     if (!date) { toast('작업 날짜를 선택해 주세요.', 'err'); return; }
-    if (!branch) { toast('지점명을 입력해 주세요.', 'err'); return; }
+    // 🔒 v57 — 지점은 목록에서만. 기존 기록의 옛 지점명은 그대로 두고 저장할 수 있다
+    if (blockBranchSave_('editBranch')) return;
 
     var record = edit.record;
     var photoTotal = edit.keep.length + edit.newPhotos.length;
@@ -8823,6 +8942,11 @@
       // 🏷️ 지점 목록 개수 제한 없음 확인용 (v54.1 — 지점 30개에서 잘리던 문제)
       mergeBranches: mergeBranches,
       branchNamesSorted_: branchNamesSorted_,
+      // 🔒 v57 — 지점은 목록에서 고르기만 (최고관리자만 직접 입력). 권한 바꿔 확인할 때 쓴다.
+      setRoleForCheck: function (role) { AUTH.role = role || ''; applyBranchInputMode(); return AUTH.role; },
+      applyBranchInputMode: applyBranchInputMode,
+      branchChoiceProblem_: branchChoiceProblem_,
+      rememberBranchLegacy_: rememberBranchLegacy_,
       // 🔗 사진 빠른 업로드 연결 창 — 화면 상단 버튼은 v45 에서 뺐지만(2026-11-27 지시),
       //    연결 상태·다시 연결은 이 함수로 그대로 쓸 수 있다.
       openDriveModal: openDriveModal,
