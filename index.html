@@ -944,7 +944,7 @@
                 <div class="branch-menu" id="inputBranchMenu" hidden></div>
               </div>
               <datalist id="branchList"></datalist>
-              <div class="hint" style="margin:0">▾ 를 누르면 지점 목록이 가나다순으로 펼쳐집니다. 새 지점은 그냥 입력하시면 다음부터 목록에 나옵니다.</div>
+              <div class="hint" style="margin:0">▾ 를 누르면 지점 목록이 가나다순으로 펼쳐집니다. 새 지점은 그냥 입력하시면 경리 지출장부(두 앱이 함께 쓰는 장부)의 지점 목록에도 함께 등록됩니다.</div>
             </div>
 
             <div class="field" hidden>
@@ -1389,7 +1389,7 @@
       <h2 id="branchTitle">🏷️ 지점 관리</h2>
       <button type="button" class="modal-close" id="branchClose" aria-label="닫기">✕</button>
     </div>
-    <div class="edit-meta">새 지점을 더하고, <b>이름을 고치고</b>, 목록에서 지울 수 있습니다.<br>이름을 고치거나 지워도 <b>이미 등록된 업무일지·예정작업·매장 요청 기록은 그대로</b> 남고, 같은 이름을 새 기록에 다시 쓰면 목록에 돌아옵니다.</div>
+    <div class="edit-meta">새 지점을 더하고, <b>이름을 고치고</b>, 목록에서 지울 수 있습니다.<br><b>영수증 장부와 지점 목록을 함께 씁니다</b> — 여기서 고치면 영수증 앱의 지점 목록도 바로 바뀌고, 영수증 앱에서 고친 것도 여기에 그대로 나옵니다.<br>이름을 고치거나 지워도 <b>이미 등록된 업무일지·예정작업·매장 요청·영수증 지출 기록은 그대로</b> 남고, 같은 이름을 새 기록에 다시 쓰면 두 목록에 함께 돌아옵니다.</div>
     <div class="field">
       <div class="label"><span>지점명</span><span class="optional" id="branchModeLabel">새 지점</span></div>
       <div class="branch-add">
@@ -2091,6 +2091,16 @@
       if (IS_GAS) return gasCall('saveBranch', withToken(payload || {}));
       if (IS_REMOTE) return remotePost(withAction('saveBranch', withToken(payload || {})));
       return Promise.resolve(mockSaveBranch(payload || {}));
+    },
+    // 🏢 v56 — 지점 목록만 다시 받는다 (원본: 영수증 장부 '지점' 탭 하나 — 두 앱이 함께 쓴다)
+    branches: function () {
+      if (IS_GAS) {
+        return gasCall('getBranchList', authToken()).then(function (list) {
+          return { ok: true, branches: Array.isArray(list) ? list : [] };
+        });
+      }
+      if (IS_REMOTE) return remoteGet({ action: 'branches', token: authToken() });
+      return Promise.resolve({ ok: true, branches: mockBranchNames() });
     },
     // 작업사진 기록 삭제 (시트 행 + 드라이브 사진 파일)
     deleteRecord: function (id, expect) {
@@ -4477,7 +4487,8 @@
     syncPeriodInputs('req');
 
     state.deletedBranches = (store.get(LS.branchesDeleted, []) || []).slice();
-    state.branches = mergeBranches(store.get(LS.branches, []), DEFAULT_BRANCHES);
+    // 🏢 v56: 지점 목록은 서버(영수증 장부 '지점' 탭)가 준 것만 쓴다 — 기본 지점을 미리 깔지 않는다.
+    state.branches = [];
     seedBranchesFromCache();
     renderBranchChips();
     renderDatalists();
@@ -4732,30 +4743,26 @@
   }
 
   function mergeBranches(a, b) {
+    // 🏢 v56(2026-12-01 지시) — 지점 목록의 원본은 **영수증 장부의 '지점' 탭 하나**다.
+    //   서버가 준 목록(b)이 오면 그것만 쓴다. 화면에 기억해 둔 목록·기본 지점을 섞으면
+    //   두 앱(영수증·작업사진)의 지점 목록이 달라진다. b 가 비어 있을 때만 a 로 임시로 메운다.
+    var source = (b && b.length) ? b : (a || []);
     var out = [];
-    var deleted = state.deletedBranches || [];
-    [].concat(a || [], b || []).forEach(function (v) {
+    [].concat(source).forEach(function (v) {
       v = String(v || '').trim();
-      if (!v || deleted.indexOf(v) > -1 || out.indexOf(v) > -1) return;
+      if (!v || out.indexOf(v) > -1) return;
       out.push(v);
     });
     // 🏷️ v53(2026-11-30 지시) — 지점 목록(드롭다운·지점 관리·목록·인쇄)은 모두 가나다순
     //   ⚠️ 개수 제한 없음 (v54.1 · 2026-11-30 사용자 제보 "지점등록수가 30개야? 더 안들어가네?")
-    //      예전에는 목록을 30개에서 잘라(배열 slice) 서버가 37개를 넘겨줘도 30개만 보였다.
     return out.sort(branchCompareKo_);
   }
 
   function rememberBranch(name) {
     name = String(name || '').trim();
     if (!name) return;
-    var list = store.get(LS.branches, []);
-    list = list.filter(function (v) { return v !== name; });
-    list.unshift(name);
-    store.set(LS.branches, list);
-    // 화면 목록은 지금 있던 지점에 방금 쓴 지점을 더한다 (서버 목록을 깎아내지 않는다)
-    state.branches = mergeBranches(state.branches.concat(list), DEFAULT_BRANCHES);
-    renderBranchChips();
-    renderDatalists();
+    // 🏢 v56: 새 지점은 서버(영수증 장부 '지점' 탭)가 등록한다 — 화면 목록은 서버 응답으로만 바뀐다.
+    store.set(LS.branches, []);
   }
 
   function rememberAuthor(name) {
@@ -4769,7 +4776,7 @@
     renderDatalists();
   }
 
-  // 지점 관리에서 지웠던 지점을 새 기록에 다시 쓰면 목록에 되살린다.
+  // 지점 관리에서 지웠던 지점을 새 기록에 다시 쓰면 목록에 되살아난다 — 서버가 그 지점을 다시 올린다.
   function reviveBranch(name) {
     name = String(name || '').trim();
     if (!name) return;
@@ -4778,7 +4785,6 @@
       state.deletedBranches = deleted.filter(function (v) { return v !== name; });
       store.set(LS.branchesDeleted, state.deletedBranches);
     }
-    state.branches = mergeBranches(state.branches.concat([name]), DEFAULT_BRANCHES);
     renderBranchChips();
     renderDatalists();
   }
@@ -4791,6 +4797,17 @@
     if (!isAdmin()) { toast('지점 관리는 관리자만 할 수 있습니다.', 'err'); return; }
     $('branchModal').hidden = false;
     setBranchMode_(null);
+    // 🏢 v56: 열 때마다 영수증 장부의 **지금** 지점 목록을 다시 받아 온다 —
+    //   영수증 앱에서 방금 고친 것도 새로고침 없이 그대로 보인다.
+    API.branches().then(function (res) {
+      if (!res || res.ok === false) return;
+      var server = Array.isArray(res.branches) ? res.branches : [];
+      state.branches = mergeBranches(state.branches, server);
+      renderBranchManageList();
+      renderDatalists();
+      refreshBranchPicks();
+      renderBranchChips();
+    }).catch(function () {});
   }
 
   function closeBranchModal() {
@@ -4861,25 +4878,20 @@
     if ($('branchSave')) $('branchSave').disabled = true;
     API.saveBranch(payload).then(function (res) {
       if (!res || res.ok === false) throw new Error((res && res.error) || '지점을 저장하지 못했습니다.');
+      // 🏢 v56: 목록은 서버(영수증 장부 '지점' 탭)가 준 그대로 쓴다 — 두 앱이 늘 같다.
       var server = Array.isArray(res.branches) ? res.branches : [];
-      var local = store.get(LS.branches, []).filter(function (v) { return v !== typed && v !== oldName; });
-      store.set(LS.branches, [typed].concat(local));
-      state.branches = mergeBranches(state.branches.concat([typed]), server);
-      if (oldName) {
-        state.branches = state.branches.filter(function (v) { return v !== oldName; });
-        var deleted = (state.deletedBranches || []).slice();
-        if (deleted.indexOf(oldName) === -1) deleted.push(oldName);
-        state.deletedBranches = deleted;
-        store.set(LS.branchesDeleted, deleted);
-      }
+      state.branches = mergeBranches([], server);
       if ($('inputBranch') && String($('inputBranch').value || '').trim() === oldName) $('inputBranch').value = typed;
       renderBranchChips();
       renderDatalists();
       refreshBranchPicks();
+      renderBranchManageList();
       setBranchMode_(null);
+      var keptRows = Number((res && res.receiptRowsKept) || 0);
       toast(oldName
-        ? "'" + oldName + "' → '" + typed + "' 로 이름을 바꿨습니다. 기존 기록은 그대로입니다."
-        : "'" + typed + "' 지점을 추가했습니다.", 'ok');
+        ? "'" + oldName + "' → '" + typed + "' 로 이름을 바꿨습니다. 영수증 장부 지점 목록도 함께 바뀌었습니다." +
+          (keptRows ? ' (영수증 지출 ' + keptRows + '건은 옛 이름 그대로)' : '')
+        : "'" + typed + "' 지점을 추가했습니다. 영수증 장부 지점 목록에도 함께 등록했습니다.", 'ok');
     }).catch(function (err) {
       toast((err && err.message) || '지점을 저장하지 못했습니다.', 'err');
     }).then(function () {
@@ -5007,32 +5019,25 @@
     renderListBranchPick();
   }
 
-  // 지점 칩의 ✕ — 확인을 받은 뒤에만 목록에서 지운다 (잘못 눌러도 기록은 그대로).
+  // 지점 관리의 🗑️ — 확인을 받은 뒤에만 목록에서 지운다 (영수증 장부 지점 목록에서도 함께 빠진다).
   function askDeleteBranch(name) {
     if (!isAdmin()) { toast('지점 삭제는 관리자만 할 수 있습니다.', 'err'); return; }
     name = String(name || '').trim();
     if (!name) return;
     var ask = "지점 '" + name + "' 을(를) 목록에서 지울까요?\n\n" +
-      '이미 등록된 작업사진·작업 일정·매장 요청 기록은 그대로 남고, ' +
-      '이 지점을 새 기록에 다시 입력하면 목록에 돌아옵니다.';
+      '영수증 장부의 지점 목록에서도 함께 빠집니다.\n' +
+      '이미 등록된 작업사진·작업 일정·매장 요청·영수증 지출 기록은 그대로 남고, ' +
+      '이 지점을 새 기록에 다시 입력하면 두 목록에 함께 돌아옵니다.';
     if (typeof confirm === 'function' && !confirm(ask)) return;
 
     API.deleteBranch(name).then(function (res) {
       if (!res || res.ok === false) throw new Error((res && res.error) || '지점을 지우지 못했습니다.');
 
-      var deleted = (state.deletedBranches || []).slice();
-      if (deleted.indexOf(name) === -1) deleted.push(name);
-      state.deletedBranches = deleted;
-      store.set(LS.branchesDeleted, deleted);
+      // 🏢 v56: 목록은 서버(영수증 장부 '지점' 탭)가 준 그대로
+      var server = Array.isArray(res.branches) ? res.branches : [];
+      state.branches = mergeBranches([], server);
 
-      // 화면에 기억해 둔 지점 목록에서도 지운다 (기본 지점·다른 지점은 그대로 남긴다)
-      var local = store.get(LS.branches, []).filter(function (v) { return v !== name; });
-      store.set(LS.branches, local);
-      var server = (res && Array.isArray(res.branches)) ? res.branches : [];
-      state.branches = mergeBranches(state.branches.concat(local), server)
-        .filter(function (v) { return v !== name; });
-
-      if ($('inputBranch').value.trim() === name) $('inputBranch').value = '';
+      if ($('inputBranch') && $('inputBranch').value.trim() === name) $('inputBranch').value = '';
       if (state.cal.branch === name) { state.cal.branch = ''; state.cal.loaded = false; }
       if (state.req.branch === name) { state.req.branch = ''; state.req.loaded = false; }
 
@@ -5042,7 +5047,11 @@
       renderBranchManageList();
 
       var kept = Number((res && res.recordsKept) || 0);
-      toast("'" + name + "' 지점을 목록에서 지웠습니다." + (kept ? ' 기존 기록 ' + kept + '건은 그대로입니다.' : ''), 'ok');
+      var keptRows = Number((res && res.receiptRowsKept) || 0);
+      toast("'" + name + "' 지점을 두 앱의 목록에서 지웠습니다." +
+        (kept ? ' 기존 작업기록 ' + kept + '건' : '') +
+        (keptRows ? (kept ? '·' : ' ') + '영수증 지출 ' + keptRows + '건' : '') +
+        ((kept || keptRows) ? '은 그대로입니다.' : ''), 'ok');
 
       if (state.tab === 'list') loadList(true);
       else if (state.tab === 'requests') loadRequests(true);
