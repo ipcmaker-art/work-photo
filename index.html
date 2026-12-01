@@ -1738,6 +1738,7 @@
     // 🏅 최고관리자 > 관리자 > 직원 — 서버가 준 권한을 그대로 쓴다
     AUTH.role = (session.role === '관리자' || session.role === '최고관리자') ? session.role : '직원';
     AUTH.checked = true;
+    authProbe = false;      // 🔐 v60 — 새 토큰으로 로그인했으니 옛 세션 확인 결과는 쓰지 않는다
     store.set(LS.session, { token: AUTH.token, no: AUTH.no, name: AUTH.name, role: AUTH.role });
   }
 
@@ -2167,23 +2168,47 @@
     state.req.dayPromise = {};
   }
 
+  /* ----------------------------------------------------------------
+   * 1-4. 🔐 세션이 끊긴 응답 처리 (v60 · 2026-12-02)
+   *   "로그아웃했다가 다시 로그인하면 '로그인이 풀렸습니다'가 뜬다" 제보로 고침.
+   *   · API 를 부른 시점의 토큰(sentToken)을 기억해 두고, 응답이 왔을 때 그 토큰이
+   *     아직 지금 토큰과 같을 때만 '세션이 끊겼다'로 본다.
+   *   · 로그아웃 직전·도중에 나갔던 옛 요청이 재로그인 뒤에 늦게 도착해도,
+   *     방금 로그인한 새 세션을 끊지 않는다 (옛 응답은 그냥 버린다).
+   *   · 로그인·로그아웃·세션 확인 자체는 세션이 바뀌는 것이 정상이라 제외한다.
+   * -------------------------------------------------------------- */
+  var SESSION_FREE_CALLS = { login: true, logout: true, session: true };
+  function isAuthFail(res) { return !!(res && res.ok === false && res.code === 'auth'); }
+  /** 부른 시점의 토큰이 아직 그대로인가 — 로그아웃·재로그인으로 토큰이 바뀌었으면 옛 응답은 버린다 */
+  function tokenStillCurrent(sentToken) { return !!(sentToken && sentToken === authToken()); }
+
+  // 🧪 시험용(미리보기 전용) — 응답을 잡아 두었다가 나중에 풀어, 늦게 도착하는 옛 세션 응답을 흉내 낸다
+  var HOLD_API = null;
+  var HOLD_RELEASE = [];
+
   Object.keys(API).forEach(function (name) {
     var fn = API[name];
     if (typeof fn !== 'function') return;
     var mutates = CACHE_MUTATIONS.indexOf(name) > -1;
     API[name] = function () {
       noteApiCall(name);
+      var sentToken = authToken();          // 🔐 부른 시점의 토큰을 기억한다
       var out = fn.apply(API, arguments);
+      if (IS_PREVIEW && HOLD_API && HOLD_API[name]) {
+        delete HOLD_API[name];              // 시험: 이번 응답만 잡아 둔다
+        out = new Promise(function (resolve) { HOLD_RELEASE.push(resolve); });
+      }
       if (mutates && out && typeof out.then === 'function') {
         out = out.then(function (res) {
           if (!res || res.ok !== false) invalidateCalendarCache();
           return res;
         });
       }
-      // 세션이 끊긴 응답이면 첫 화면 로그인으로 돌린다 (로그인 요청 자체는 제외)
-      if (out && typeof out.then === 'function' && name !== 'login' && name !== 'session') {
+      // 세션이 끊긴 응답이면 첫 화면 로그인으로 돌린다
+      //  (로그인·로그아웃·세션 확인은 제외, 그리고 부른 시점 토큰이 그대로일 때만)
+      if (out && typeof out.then === 'function' && !SESSION_FREE_CALLS[name]) {
         out = out.then(function (res) {
-          if (res && res.ok === false && res.code === 'auth') onSessionExpired();
+          if (isAuthFail(res) && tokenStillCurrent(sentToken)) onSessionExpired();
           return res;
         });
       }
@@ -3555,12 +3580,17 @@
   }
 
   // '인증 실패' 응답이 와도 바로 로그아웃하지 않고, 세션이 아직 살아 있는지 서버에 한 번 더 묻는다.
+  //  🔐 v60 — 부른 시점의 토큰(sentToken)이 지금도 그대로일 때만 그 '인증 실패'를 믿는다.
+  //   (로그아웃·재로그인 뒤 늦게 도착한 옛 응답은 세션을 확인하지도 않고 버린다)
   var authProbe = false;
-  function maybeSessionExpired() {
-    if (authProbe || !authToken()) return;
+  function maybeSessionExpired(sentToken) {
+    if (sentToken == null) sentToken = authToken();
+    if (authProbe || !tokenStillCurrent(sentToken)) return;
     authProbe = true;
     API.session().then(function (res) {
       authProbe = false;
+      // 확인하는 사이에 로그아웃·재로그인했으면 이 판정은 옛 세션 것이므로 버린다
+      if (!tokenStillCurrent(sentToken)) return;
       if (!res || res.ok === false) {
         if (!res || res.code === 'auth') onSessionExpired();
       }
@@ -3814,9 +3844,10 @@
     var now = (new Date()).getTime();
     if (DRIVE.token && DRIVE.exp > now + 60000) return Promise.resolve(DRIVE.token);
     if (DRIVE.asking) return DRIVE.asking;
+    var sentToken = authToken();      // 🔐 v60 — 부른 시점의 토큰 (재로그인 뒤 늦게 온 옛 응답은 버린다)
     DRIVE.asking = API.getUploadToken().then(function (res) {
       DRIVE.asking = null;
-      if (res && res.ok === false && res.code === 'auth') onSessionExpired();
+      if (isAuthFail(res) && tokenStillCurrent(sentToken)) onSessionExpired();
       if (!res || res.ok === false || res.mode !== 'drive' || !res.accessToken) {
         DRIVE.mode = 'gas';
         DRIVE.note = (res && res.error) || '';
@@ -4491,8 +4522,39 @@
   function finishLogout() {
     clearSession();
     invalidateCalendarCache();
+    // 🔐 v60 — 진행 중이던 로딩·조회 표시를 모두 지운다.
+    //   옛 세션의 요청이 끝나지 않은 채 로그아웃하면 state.loading 이 남아,
+    //   다시 로그인한 뒤 [조회하기]·등록이 '처리 중'으로 막힌다.
+    state.loading = false;
+    state.listLoaded = false;
+    state.listDirty = true;
+    state.listSearched = false;
+    state.listBranchCache = {};
+    state.listBranchLoading = {};
+    state.records = [];
+    state.cal.loading = false;
+    state.cal.syncing = false;
+    state.cal.error = '';
     state.cal.loaded = false;
+    state.cal.loadedMonth = '';
+    state.req.loading = false;
+    state.req.syncing = false;
+    state.req.error = '';
     state.req.loaded = false;
+    state.req.loadedMonth = '';
+    authProbe = false;
+    hideLoading();
+    showListIdle();
+    // 열려 있던 창(상세·수정·사진 크게 보기·화면출력 등)은 닫는다 — 남의 기록·사진이 로그인 화면 위에 남지 않게
+    ['recordModal', 'editModal', 'lightbox', 'screenPrint', 'dlChooser', 'printModal',
+      'branchModal', 'staffModal', 'schedModal', 'workModal', 'driveModal'].forEach(function (id) {
+      var node = $(id);
+      if (node) node.hidden = true;
+    });
+    state.recordView = null;
+    state.edit = null;
+    state.lightbox = { photos: [], index: 0, meta: '' };
+    document.body.style.overflow = '';
     showLogin('');
     toast('로그아웃했습니다.', 'ok');
   }
@@ -4790,8 +4852,10 @@
     // 저장된 세션으로 먼저 화면을 연다 (첫 화면이 바로 뜨게) — 서버 확인은 뒤에서 한다.
     // 세션이 이미 끊겼으면 첫 자료 요청이 '로그인이 필요합니다'로 돌아오며 로그인 화면으로 간다.
     startApp();
+    var sentToken = authToken();     // 🔐 v60 — 확인을 부른 시점의 토큰 (그 사이 로그아웃·재로그인하면 결과를 버린다)
     API.session().then(function (res) {
       if (!res) { return; }
+      if (!tokenStillCurrent(sentToken)) return;
       if (res.ok === false) {
         // 서버가 '인증 아님'이라고 밝힌 경우에만 세션을 지운다. 다른 오류면 저장된 세션으로 계속 쓴다.
         if (res.code === 'auth') {
@@ -9175,6 +9239,18 @@
       rememberBranchLegacy_: rememberBranchLegacy_,
       // 🔒 v58 — 새 비밀번호는 영문+숫자+특수문자 모두 (기존 계정 로그인은 그대로)
       passwordPolicyProblem: passwordPolicyProblem,
+      // 🧪 v60 — 로그아웃·재로그인 사이에 **늦게 도착하는 옛 세션 응답**을 흉내 낼 때 쓴다 (미리보기 전용)
+      holdApiResponse: function (name) {
+        HOLD_API = HOLD_API || {};
+        HOLD_API[String(name || '')] = true;
+        return true;
+      },
+      releaseApiResponse: function (result) {
+        var list = HOLD_RELEASE.splice(0, HOLD_RELEASE.length);
+        list.forEach(function (resolve) { resolve(result); });
+        return list.length;
+      },
+      maybeSessionExpired: maybeSessionExpired,
       // 🔗 사진 빠른 업로드 연결 창 — 화면 상단 버튼은 v45 에서 뺐지만(2026-11-27 지시),
       //    연결 상태·다시 연결은 이 함수로 그대로 쓸 수 있다.
       openDriveModal: openDriveModal,
