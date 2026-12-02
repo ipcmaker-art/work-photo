@@ -1538,7 +1538,7 @@
   var IS_REMOTE = !IS_GAS && !IS_PREVIEW && !!APPS_SCRIPT_URL;
   var REMOTE_TIMEOUT = 90000;          // 조회 응답 대기 (ms)
   var REMOTE_UPLOAD_TIMEOUT = 240000;  // 사진 등록·워드 출력 대기 (ms)
-  var APP_VERSION = 'v67';  // 화면 버전 — 배포할 때마다 올린다 (v63: 사진 2400×1800·품질 0.88 · v64: 다중 기기 로그인 — 통신 오류로 로그인이 풀리지 않게 · v65: 폰 사진 전체 다운로드 — 미리 받아 한꺼번에 저장(공유 시트/일괄 다운로드) · v66: 폰에서는 저장 폴더 고르기를 건너뛰고 바로 폰 저장 창으로 + 준비 6장 동시 · v67: PC 폴더 저장과 폰 준비 모두 상한 32장까지 전부 동시(대기 없음)
+  var APP_VERSION = 'v68';  // 화면 버전 — 배포할 때마다 올린다 (v63: 사진 2400×1800·품질 0.88 · v64: 다중 기기 로그인 — 통신 오류로 로그인이 풀리지 않게 · v65: 폰 사진 전체 다운로드 — 미리 받아 한꺼번에 저장 · v66: 폰에서는 저장 폴더 고르기를 건너뛰고 바로 폰 저장 창으로 · v67: PC 폴더 저장과 폰 준비 모두 상한 32장까지 전부 동시(대기 없음) · v68: 폰도 중간 선택 창 없이 받은 즉시 바로 일괄 저장)
   // 사진 장수 제한 없음 (2026-11-27 지시: "제한은 없애") — 파일 한 장 크기만 본다
   var MAX_FILE_MB = 25;
   var PHOTO_W = 2400;       // 저장할 사진 가로(픽셀) — v63(2026-12-02): NAS 로 옮겨 여유가 생겨 800×600 → 2400×1800
@@ -9141,9 +9141,9 @@
    *   · v66(2026-12-02 제보 — 폰에서 Camera 폴더를 골랐더니 1장씩 '파일 다운로드' 팝업):
    *     폰(안드로이드·아이폰)에는 showDirectoryPicker 가 있어도 **폴더 선택 창을 열지 않고**
    *     바로 아래 폰 저장 창으로 간다 — 안드로이드 Scoped Storage 때문에 폴더 쓰기가 실패한다.
-   *   · 모바일·미지원 브라우저 — v65(2026-12-02): 사진을 모두 미리 받아 두고(진행 표시)
-   *     작은 창에서 한꺼번에 저장한다 — 공유 시트 → [내 파일]/[갤러리], 브라우저 일괄 다운로드,
-   *     둘이 막히면 1장씩 차례로. (폰은 두 번째 a.click() 부터 막히기 때문)
+   *   · 모바일·미지원 브라우저 — v65(2026-12-02): 사진을 모두 미리 받아 둔다.
+   *     v68(2026-12-02 "크롬은 되는데 저장 누르면 그냥 저장시키자. 한장씩 저장은 따로 있으니."):
+   *     미리 받은 즉시 **골라 묻는 창 없이 바로** 한꺼번에 내려준다(사진마다 [⬇ 저장] 버튼은 그대로).
    *   · 사진은 fetch → blob 으로 받는다 — NAS(/photos) 사진과 드라이브(lh3) 사진 모두 같은 방식.
    *     fetch 가 막히면(오프라인·다른 출처) 예전처럼 주소를 열어 저장한다.
    * -------------------------------------------------------------- */
@@ -9569,7 +9569,10 @@
       if (cb) cb(result);
       return result;
     }
-    // 폰·미지원 — 1장은 묻지 않고 바로, 여러 장은 미리 받아 두고 한꺼번에
+    // 폰·미지원 — 1장은 묻지 않고 바로, 여러 장은 **미리 받은 즉시 한꺼번에 저장**(중간 선택 창 없음 — v68)
+    //   "크롬은 되는데 저장 누르면 그냥 저장시키자. 한장씩 저장은 따로 있으니." (2026-12-02)
+    //   · 사진마다 [⬇ 저장] 버튼이 이미 있으므로, 전체 다운로드는 골라 묻는 창 없이 바로 내려준다.
+    //   · 준비를 1초 안에 끝내야 클릭의 사용자 제스처가 살아 있어 여러 파일 저장이 한 번에 허용된다.
     function mobilePath() {
       if (list.length === 1) {
         return savePhotoFile(list[0], downloadFileName(meta, 0)).then(function (ok) {
@@ -9579,12 +9582,26 @@
       }
       return preparePhotoFiles(list, meta).then(function (prepared) {
         hideLoading();
-        var result = { done: prepared.files.length, total: list.length, failed: prepared.failed.length, mobile: true };
-        if (!prepared.files.length) {
+        closeMobileSaveSheet();   // 예전 선택 창이 남아 있으면 닫는다
+        var files = prepared.files || [];
+        var result = { done: 0, total: list.length, failed: prepared.failed.length, mobile: true };
+        if (!files.length) {
           toast('사진을 미리 받지 못했습니다. 사진마다 [⬇ 저장]을 눌러 주세요.', 'err');
           return done(result);
         }
-        openMobileSaveSheet(prepared, list, meta);
+        // 받은 그 자리에서 한꺼번에 내려준다 (클릭 하나 안에서 연달아)
+        var saved = 0;
+        for (var i = 0; i < files.length; i++) {
+          if (saveBlobFile(files[i].blob, files[i].name)) saved++;
+        }
+        result.done = saved;
+        mobileSave = { list: list, meta: meta || {}, files: files, failed: prepared.failed || [], total: list.length };
+        var msg = '사진 ' + saved + '장을 저장했습니다.' +
+          (saved > 1 ? ' 여러 파일 저장을 물으면 [허용]을 눌러 주세요.' : '');
+        if (prepared.failed.length) {
+          msg += ' ' + prepared.failed.length + '장은 미리 받지 못해 사진마다 [⬇ 저장]으로 받아 주세요.';
+        }
+        toast(msg, prepared.failed.length ? 'err' : 'ok');
         return done(result);
       });
     }
