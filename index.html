@@ -1563,6 +1563,10 @@
     workEdit: null,
     // 📷 작업 일정에 붙이는 사진 (선택)
     workPhotos: { keep: [], newPhotos: [], loading: false },
+    // 📅 v61 — 매장 요청 [📅 작업일정 보내기]로 연 등록 창이면 그 요청 ID (저장 안내·달력 이동을 다르게)
+    workFromReq: '',
+    // v61 — 매장 요청 사진을 불러오는 차례표 (그 사이 창을 닫거나 다른 요청을 열면 옛 결과는 버린다)
+    workPhotoSeq: 0,
     // 1️⃣ 📅 작업 캘린더 — 작업사진(등록기록)만
     cal: {
       month: '',          // 'YYYY-MM' (지금 보고 있는 달)
@@ -7580,6 +7584,7 @@
   function openWorkScheduleModal(plan, dateStr) {
     if (!isAdmin()) { toast('예정작업은 관리자만 등록·수정할 수 있습니다.', 'err'); return; }
     state.workEdit = plan || null;
+    state.workFromReq = '';   // 매장 요청에서 보낸 것이 아니면 초기화 (openWorkScheduleFromRequest 가 다시 채운다)
     var date = plan ? plan.date : (dateStr || state.cal.selected || todayStr());
     $('workTitle').textContent = plan ? '예정작업 수정' : '예정작업 등록';
     $('workSave').textContent = plan ? '💾 수정 저장' : '예정작업 등록';
@@ -7602,6 +7607,8 @@
   function closeWorkScheduleModal() {
     $('workModal').hidden = true;
     state.workEdit = null;
+    state.workFromReq = '';
+    state.workPhotoSeq = (state.workPhotoSeq || 0) + 1;   // 사진을 받는 중이었으면 그 결과는 버린다
     resetModalPhotos('work');
   }
 
@@ -7628,6 +7635,8 @@
     if (blockBranchSave_('workBranch')) return;
 
     var editing = state.workEdit;
+    // 📅 v61 — 매장 요청 [📅 작업일정 보내기]로 연 등록 창인가 (저장 안내·달력 이동이 다르다)
+    var fromRequest = state.workFromReq || '';
     var btn = $('workSave');
     if (btn.disabled) return;
     btn.disabled = true;
@@ -7670,6 +7679,19 @@
       reviveBranch(payload.branch);
       rememberBranch(payload.branch);
       if (payload.author) rememberAuthor(payload.author);
+      if (fromRequest) {
+        // 매장 요청에서 보낸 예정작업 — 고른 날짜로 달력을 맞추고 그 날 예정작업이 바로 보이게 한다
+        //   (매장 요청 원본은 그대로 둔다: 지우지도, 완료로 바꾸지도 않는다)
+        invalidateCalendarCache();
+        state.cal.selected = payload.date;
+        state.cal.month = payload.date.substring(0, 7);
+        focusCalendarOnDate(payload.date, 'cal', { defer: true });
+        toast(formatDateLabel(payload.date) + ' ' + payload.branch + ' 예정작업으로 등록했습니다.' +
+          (photoNotice ? ' (사진 ' + photoNotice + '장)' : ''), 'ok');
+        if (warnings.length) setTimeout(function () { toast(warnings[0], 'err'); }, 1800);
+        switchTab('calendar');
+        return;
+      }
       toast((editing ? '예정작업을 수정했습니다. (' : '예정작업을 등록했습니다. (') + formatDateLabel(payload.date) +
         (photoNotice ? ' · 사진 ' + photoNotice + '장' : '') + ')', 'ok');
       if (warnings.length) setTimeout(function () { toast(warnings[0], 'err'); }, 1800);
@@ -8292,6 +8314,15 @@
     actions.appendChild(photoBtn);
 
     if (isAdmin()) {
+      // 📅 v61 — 이 매장 요청을 예정작업으로 보낸다: 지점·요청 내용·사진을 채운 등록 창에서 날짜만 고른다.
+      //    예정작업 등록은 기존 #workModal 기준(관리자 이상)과 같다 — 직원에게는 보이지 않는다.
+      var planBtn = el('button', 'do-plan', '📅 작업일정 보내기');
+      planBtn.setAttribute('type', 'button');
+      planBtn.setAttribute('aria-label', '이 매장 요청을 예정작업으로 등록');
+      planBtn.setAttribute('title', '지점·요청 내용·붙은 사진을 그대로 채운 예정작업 등록 창이 열립니다. 날짜를 골라 저장하면 그 날 [📅 일정 및 사진등록]에 예정작업으로 보입니다.');
+      planBtn.addEventListener('click', function () { openWorkScheduleFromRequest(plan); });
+      actions.appendChild(planBtn);
+
       var editBtn = el('button', 'edit do-edit', '✏️ 수정');
       editBtn.setAttribute('type', 'button');
       editBtn.setAttribute('aria-label', '이 매장 요청 수정');
@@ -8339,6 +8370,106 @@
     switchTab('calendar');
     showWriteCard(true);
     toast('매장 요청 내용을 채웠습니다. 사진을 올리고 [등록하기]를 눌러 주세요.', 'ok');
+  }
+
+  /* ---------- 📅 매장 요청 → 예정작업 등록 (v61) ---------- */
+  /**
+   * 매장 요청 카드의 [📅 작업일정 보내기]
+   *   요청의 지점·요청 내용·첨부 사진을 그대로 채운 예정작업 등록 창(#workModal)을 날짜만 고르게 열어 준다.
+   *   저장하면 고른 날짜에 예정작업이 생기고, 매장 요청 원본은 그대로 남는다(지우거나 완료처리하지 않는다).
+   */
+  function openWorkScheduleFromRequest(plan) {
+    if (!plan) return;
+    // 예정작업 등록은 기존 #workModal 과 같은 권한(관리자 이상) — 서버 addWorkSchedule 도 관리자만 받는다
+    if (!isAdmin()) { toast('예정작업은 관리자만 등록할 수 있습니다.', 'err'); return; }
+    var date = state.cal.selected || state.req.selected || todayStr();
+    var full = fullPlanFor('request', plan);   // 달력에서 이미 사진까지 받아 둔 요청이면 그대로 쓴다
+
+    openWorkScheduleModal(null, date);         // 새 예정작업 등록 창 (수정 아님)
+    state.workFromReq = plan.id || '';
+    $('workTitle').textContent = '예정작업 등록 (매장 요청에서 보냄)';
+    $('workMeta').hidden = false;
+    $('workMeta').textContent = '📝 매장 요청 ' + (plan.branch || '') + ' · 요청일 ' + formatDateLabel(plan.date || '') +
+      (plan.id ? ' · ' + plan.id : '') + ' — 저장해도 이 요청은 지워지지 않습니다.';
+    $('workBranch').value = plan.branch || '';
+    rememberBranchLegacy_('workBranch');       // 🔒 v57 — 옛 지점명 요청도 그대로 이어받는다
+    $('workTask').value = plan.task || '';
+    $('workMemo').value = plan.memo || '';
+    renderWorkBranchChips();
+    loadRequestPhotosIntoWork_(plan, full);
+  }
+
+  /** 매장 요청 사진 — 카드가 아직 사진을 받기 전이면 그 요청 것만 서버에서 받아 온다 */
+  function requestPhotosFor_(plan, full) {
+    var photos = (full && full.photos) || [];
+    if (photos.length || !(plan.photoCount || 0)) return Promise.resolve(photos);
+    return API.getStoreRequests({ id: plan.id }).then(function (res) {
+      if (!res || res.ok === false) throw new Error((res && res.error) || '요청 사진을 불러오지 못했습니다.');
+      var list = res.requests || res.schedules || [];
+      for (var i = 0; i < list.length; i++) {
+        if (list[i].id === plan.id) return list[i].photos || [];
+      }
+      return [];
+    });
+  }
+
+  /**
+   * 요청 사진을 예정작업 등록 창의 '새 사진' 칸에 담는다 — 저장하면 새 예정작업 사진으로 그대로 올라간다.
+   * (서버 규격은 그대로 쓴다: 사진은 저장 뒤 appendPhotos 로 붙는다)
+   */
+  function loadRequestPhotosIntoWork_(plan, full) {
+    var bag = state.workPhotos;
+    var seq = (state.workPhotoSeq = (state.workPhotoSeq || 0) + 1);
+    bag.loading = true;      // 사진을 받는 동안에는 저장 버튼을 잠근다 (사진 없이 등록되지 않게)
+    renderModalPhotos('work');
+    requestPhotosFor_(plan, full).then(function (photos) {
+      if (seq !== state.workPhotoSeq || $('workModal').hidden) return;
+      if (!photos.length) { bag.loading = false; renderModalPhotos('work'); return; }
+      return Promise.all(photos.map(function (p, i) { return fetchPhotoCopy_(p, plan, i + 1); })).then(function (copies) {
+        if (seq !== state.workPhotoSeq || $('workModal').hidden) return;
+        var got = copies.filter(function (c) { return !!c; });
+        bag.newPhotos = bag.newPhotos.concat(got);
+        bag.loading = false;
+        renderModalPhotos('work');
+        if (got.length < photos.length) {
+          toast('매장 요청 사진 ' + (photos.length - got.length) + '장은 불러오지 못했습니다. [📷 사진 추가]로 직접 붙여 주세요.', 'err');
+        }
+      });
+    }).catch(function (err) {
+      if (seq !== state.workPhotoSeq) return;
+      bag.loading = false;
+      renderModalPhotos('work');
+      toast((err && err.message) || '매장 요청 사진을 불러오지 못했습니다. [📷 사진 추가]로 직접 붙여 주세요.', 'err');
+    });
+  }
+
+  /** 요청 사진 한 장을 새 사진처럼 담는다 (드라이브 CDN 은 CORS 를 열어 두어 바로 받을 수 있다) */
+  function fetchPhotoCopy_(photo, plan, seq) {
+    photo = photo || {};
+    var url = photo.original || photo.large || photo.thumb || '';
+    if (!url) return Promise.resolve(null);
+    if (typeof fetch !== 'function') return Promise.resolve(null);
+    var name = (plan.branch || '요청') + '_요청사진' + seq + '.jpg';
+    return fetch(url).then(function (res) {
+      if (!res || res.ok === false) throw new Error('http');
+      return res.blob ? res.blob() : null;
+    }).then(function (blob) {
+      if (!blob) throw new Error('empty');
+      var item = {
+        key: 'work:req:' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7),
+        name: name,
+        mimeType: blob.type || 'image/jpeg',
+        blob: blob,
+        bytes: blob.size || 0,
+        // 창 안 미리보기는 이미 받아 둔 작은 썸네일 주소를 그대로 쓴다 (base64 를 또 만들지 않게)
+        dataUrl: photo.thumb || photo.thumbUrl || url,
+        fromRequest: photo.id || ''
+      };
+      return blobToBase64(blob).then(function (base64) {
+        if (base64) item.base64 = base64;   // 드라이브 직접 연결이 안 될 때(예전 방식)도 올라가게
+        return item;
+      }, function () { return item; });
+    }).catch(function () { return null; });   // 한 장 실패는 나머지 사진을 막지 않는다
   }
 
   function renderPlanLink() {
