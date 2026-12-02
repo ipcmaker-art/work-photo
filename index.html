@@ -1538,7 +1538,7 @@
   var IS_REMOTE = !IS_GAS && !IS_PREVIEW && !!APPS_SCRIPT_URL;
   var REMOTE_TIMEOUT = 90000;          // 조회 응답 대기 (ms)
   var REMOTE_UPLOAD_TIMEOUT = 240000;  // 사진 등록·워드 출력 대기 (ms)
-  var APP_VERSION = 'v65';  // 화면 버전 — 배포할 때마다 올린다 (v63: 사진 2400×1800·품질 0.88 · v64: 다중 기기 로그인 — 통신 오류로 로그인이 풀리지 않게 · v65: 폰 사진 전체 다운로드 — 미리 받아 한꺼번에 저장(공유 시트/일괄 다운로드))
+  var APP_VERSION = 'v66';  // 화면 버전 — 배포할 때마다 올린다 (v63: 사진 2400×1800·품질 0.88 · v64: 다중 기기 로그인 — 통신 오류로 로그인이 풀리지 않게 · v65: 폰 사진 전체 다운로드 — 미리 받아 한꺼번에 저장(공유 시트/일괄 다운로드) · v66: 폰에서는 저장 폴더 고르기를 건너뛰고 바로 폰 저장 창으로 + 준비 6장 동시)
   // 사진 장수 제한 없음 (2026-11-27 지시: "제한은 없애") — 파일 한 장 크기만 본다
   var MAX_FILE_MB = 25;
   var PHOTO_W = 2400;       // 저장할 사진 가로(픽셀) — v63(2026-12-02): NAS 로 옮겨 여유가 생겨 800×600 → 2400×1800
@@ -9138,6 +9138,9 @@
    *   · PC(크롬·엣지 — showDirectoryPicker 지원) — 저장 폴더를 한 번 고르면
    *     그 폴더에 {날짜}_{지점}_{번호}.jpg 로 사진을 하나씩 바로 쓴다.
    *     폴더 고르기를 취소하면 아무것도 저장하지 않고 멈춘다.
+   *   · v66(2026-12-02 제보 — 폰에서 Camera 폴더를 골랐더니 1장씩 '파일 다운로드' 팝업):
+   *     폰(안드로이드·아이폰)에는 showDirectoryPicker 가 있어도 **폴더 선택 창을 열지 않고**
+   *     바로 아래 폰 저장 창으로 간다 — 안드로이드 Scoped Storage 때문에 폴더 쓰기가 실패한다.
    *   · 모바일·미지원 브라우저 — v65(2026-12-02): 사진을 모두 미리 받아 두고(진행 표시)
    *     작은 창에서 한꺼번에 저장한다 — 공유 시트 → [내 파일]/[갤러리], 브라우저 일괄 다운로드,
    *     둘이 막히면 1장씩 차례로. (폰은 두 번째 a.click() 부터 막히기 때문)
@@ -9242,8 +9245,24 @@
   }
 
   /* ---------- PC — 저장할 폴더 고르기 (File System Access API) ---------- */
+  // 폰(안드로이드·아이폰)인가 — 폰에서는 저장 폴더 고르기를 쓰지 않는다 (v66)
+  //   · 안드로이드 삼성 인터넷·크롬에도 window.showDirectoryPicker 가 **있다.**
+  //     그래서 예전에는 폰에서도 폴더 선택 창이 떴고, 사용자가 Camera 폴더를 고르면
+  //     안드로이드 Scoped Storage 보안 때문에 getFileHandle/createWritable 이 실패해
+  //     결국 예전 폴백(1장씩 '파일 다운로드' 팝업)으로 떨어져 느리고 막혔다.
+  function isMobileDevice() {
+    var ua = (typeof navigator !== 'undefined' && navigator && navigator.userAgent) || '';
+    return /Android|iPhone|iPad|iPod|Mobile/i.test(String(ua)) ||
+      (typeof navigator !== 'undefined' && navigator && navigator.maxTouchPoints > 1 &&
+        /Macintosh/i.test(String(ua)));   // 아이패드(Safari 데스크톱 모드)
+  }
+
   function canPickSaveFolder() {
-    return typeof window !== 'undefined' && !!window && typeof window.showDirectoryPicker === 'function';
+    if (typeof window === 'undefined' || !window) return false;
+    if (typeof window.showDirectoryPicker !== 'function') return false;
+    // 폰은 폴더 선택 창을 열지 않고 폰 전용 저장(미리 받아 한꺼번에)으로 간다 — v66
+    if (isMobileDevice()) return false;
+    return true;
   }
 
   // 폴더 선택 결과 — { supported, dir, cancelled }
@@ -9280,27 +9299,37 @@
   }
 
   // 고른 폴더에 사진을 하나씩 쓴다 (진행 표시 N/M)
-  //   result = { done, failed, folder, cancelled }
+  //   result = { done, failed, folder, cancelled, blocked }
+  //   · blocked: 첫 장부터 폴더 쓰기가 보안(SecurityError 등)으로 막혔다 — 폰이 데스크톱 사이트로
+  //     열려 폴더 선택 창이 뜬 경우다. 1장씩 '파일 다운로드' 팝업을 띄우지 않고 폰 저장 창으로 넘긴다(v66).
   function savePhotosIntoFolder(dir, list, meta, result, hooks) {
     var i = 0;
     var total = list.length;
+    var blocked = false;
     function step() {
-      if (i >= total) return Promise.resolve();
+      if (i >= total || blocked) return Promise.resolve();
       var idx = i;
       var p = list[idx];
       var name = downloadFileName(meta, idx);
       var direct = (p && (p.original || p.thumb)) || '';
       var job = isDataUrl(direct)
-        ? Promise.resolve(null)
+        ? writeBlobToFolder(dir, name, dataUrlToBlob(direct) || new Blob([], { type: 'image/jpeg' }))
         : fetchPhotoBlob(p).then(function (blob) { return writeBlobToFolder(dir, name, blob); });
       return job.then(function () {
         result.done++;
-      }, function () {
+      }, function (err) {
+        var nm = (err && err.name) || '';
+        if (!result.done && /^(SecurityError|NotAllowedError|InvalidStateError|NotSupportedError)$/.test(nm)) {
+          blocked = true;
+          result.blocked = true;
+          return;
+        }
         result.failed++;
         saveUrlFile((p && (p.download || direct)) || '', name);
       }).then(function () {
         i++;
         if (hooks && hooks.onProgress) hooks.onProgress(i, total);
+        if (blocked) return null;
         return new Promise(function (resolve) { setTimeout(resolve, 120); }).then(step);
       });
     }
@@ -9383,14 +9412,14 @@
   }
 
   // 사진을 모두 미리 받아 둔다 — { files:[{index,blob,file,name}], failed:[index], total }
-  //   3장씩 동시에 받고, 끝나는 대로 'N / M 준비 중…' 을 올린다.
+  //   6장씩 동시에 받고(v66 — 3장에서 올려 대기 시간을 줄였다), 끝나는 대로 'N / M 준비 중…' 을 올린다.
   function preparePhotoFiles(list, meta, hooks) {
     var total = list.length;
     var slots = [];
     var failed = [];
     var started = 0;
     var finished = 0;
-    var parallel = Math.min(3, total);
+    var parallel = Math.min(6, total);
     showLoading('사진 ' + total + '장 준비 중…', '0 / ' + total + ' · 잠시만 기다려 주세요');
     function progress() {
       if (hooks && hooks.onProgress) hooks.onProgress(finished, total);
@@ -9526,7 +9555,7 @@
       if (cb) cb(result);
       return result;
     }
-    // 폰·미지원 — 1장은 곹 바로, 여러 장은 미리 받아 두고 한꺼번에
+    // 폰·미지원 — 1장은 묻지 않고 바로, 여러 장은 미리 받아 두고 한꺼번에
     function mobilePath() {
       if (list.length === 1) {
         return savePhotoFile(list[0], downloadFileName(meta, 0)).then(function (ok) {
@@ -9563,6 +9592,11 @@
           }
         }).then(function () {
           hideLoading();
+          // 폰(데스크톱 사이트로 열린 경우)에서 폴더 쓰기가 막혔다 — 1장씩 팝업 대신 폰 저장 창으로 (v66)
+          if (result.blocked) {
+            toast('이 기기에서는 폴더 저장이 막혀 있어 한꺼번에 저장하는 창으로 넘어갑니다.', 'err');
+            return mobilePath();
+          }
           toast('사진 ' + result.done + '장을 ‘' + folder + '’ 폴더에 저장했습니다.' +
             (result.failed ? ' (' + result.failed + '장은 개별 다운로드로 넘겼습니다)' : ''), result.failed ? 'err' : 'ok');
           if (cb) cb(result);
@@ -9579,7 +9613,11 @@
     if (!lb || !lb.photos.length) return;
     var n = lb.photos.length;
     $('dlSub').textContent = '사진 ' + n + '장입니다. 지금 보는 사진만 받을지, 이 작업의 사진을 모두 받을지 고르세요.' +
-      (n > 1 ? ' 전체는 사진 ' + n + '장을 한꺼번에 저장합니다. PC에서는 저장할 폴더를 한 번 골라 그 폴더에 바로 저장합니다.' : '');
+      (n > 1
+        ? (canPickSaveFolder()
+          ? ' 전체는 사진 ' + n + '장을 한꺼번에 저장합니다. PC에서는 저장할 폴더를 한 번 골라 그 폴더에 바로 저장합니다.'
+          : ' 전체는 사진 ' + n + '장을 미리 받아 두고 저장 창에서 한꺼번에 저장합니다. (공유 창 → [내 파일]·[갤러리])')
+        : '');
     $('dlOne').textContent = '이 사진 1장만 받기 (' + (lb.index + 1) + '/' + n + ')  →  ' + downloadFileName(lb.meta, lb.index);
     $('dlAll').textContent = '전체 ' + n + '장 저장';
     $('dlChooser').hidden = false;
