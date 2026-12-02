@@ -1519,7 +1519,7 @@
   var IS_REMOTE = !IS_GAS && !IS_PREVIEW && !!APPS_SCRIPT_URL;
   var REMOTE_TIMEOUT = 90000;          // 조회 응답 대기 (ms)
   var REMOTE_UPLOAD_TIMEOUT = 240000;  // 사진 등록·워드 출력 대기 (ms)
-  var APP_VERSION = 'v63';  // 화면 버전 — 배포할 때마다 올린다 (v62: 서버를 NAS 로 · 사진은 ZIP 없이 한 장씩/PC는 폴더 골라 저장 · v63: 사진 2400×1800·품질 0.88)
+  var APP_VERSION = 'v64';  // 화면 버전 — 배포할 때마다 올린다 (v63: 사진 2400×1800·품질 0.88 · v64: 다중 기기 로그인 — 통신 오류로 로그인이 풀리지 않게)
   // 사진 장수 제한 없음 (2026-11-27 지시: "제한은 없애") — 파일 한 장 크기만 본다
   var MAX_FILE_MB = 25;
   var PHOTO_W = 2400;       // 저장할 사진 가로(픽셀) — v63(2026-12-02): NAS 로 옮겨 여유가 생겨 800×600 → 2400×1800
@@ -3595,9 +3595,11 @@
       authProbe = false;
       // 확인하는 사이에 로그아웃·재로그인했으면 이 판정은 옛 세션 것이므로 버린다
       if (!tokenStillCurrent(sentToken)) return;
-      if (!res || res.ok === false) {
-        if (!res || res.code === 'auth') onSessionExpired();
-      }
+      // 🔐 2026-12-02 — 통신이 잠깐 실패한 것(res 없음)은 '세션이 끊겼다'는 답이 아니다.
+      //   서버가 분명히 code:'auth' 라고 밝혔을 때만 로그인 화면으로 돌린다.
+      //   (지하철·와이파이 끊김 같은 일시 오류로 로그인이 풀리지 않게)
+      if (!res) return;
+      if (res.ok === false && res.code === 'auth') onSessionExpired();
     }).catch(function () { authProbe = false; });
   }
 
