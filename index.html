@@ -9549,6 +9549,8 @@
     pickSaveFolder().then(function (picked) {
       if (picked.supported && picked.cancelled) {
         toast('폴더 선택을 취소했습니다. 사진을 저장하지 않았습니다.', 'err');
+        // 취소해도 버튼은 제자리로 돌려놓는다 — '⏳ 준비 중…' 에 멈춰 다시 누를 수 없으면 안 된다
+        done({ done: 0, total: list.length, failed: 0, cancelled: true });
         return;
       }
       if (picked.supported && picked.dir) {
