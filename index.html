@@ -1010,7 +1010,7 @@
               </div>
               <div class="photo-grid" id="photoGrid"></div>
               <div class="summary" id="photoSummary">사진 없이도 등록할 수 있습니다.</div>
-              <div class="hint">올릴 때 자동으로 <b>가로 800 × 세로 600픽셀</b> JPEG(출력 시 6×4cm)로 변환하고, 오른쪽 아래에 <b>날짜 · 지점명</b>을 작게 박아 저장합니다.</div>
+              <div class="hint">올릴 때 자동으로 <b>가로 2400 × 세로 1800픽셀</b> JPEG(출력 시 6×4cm)로 변환하고, 오른쪽 아래에 <b>날짜 · 지점명</b>을 작게 박아 저장합니다.</div>
             </div>
           </div>
 
@@ -1020,7 +1020,7 @@
           <div class="write-actions">
             <button type="submit" class="btn-primary" id="submitBtn">등록하기</button>
           </div>
-          <p class="footer-note">사진은 회사 구글 드라이브 ‘작업사진_등록시스템’ 폴더에 저장되고,<br>등록 내용은 ‘작업사진_등록기록’ 시트에 함께 기록됩니다.</p>
+          <p class="footer-note">사진과 등록 내용은 회사 NAS 서버(작업사진 통합 SQL)에 저장됩니다.<br>예전에 올린 사진은 구글 드라이브에서 그대로 보입니다.</p>
         </form>
       </div>
 
@@ -1218,7 +1218,7 @@
         <span>📷 사진 추가</span>
         <input type="file" id="schedPhotoInput" accept="image/*" multiple hidden>
       </label>
-      <div class="hint">사진은 선택입니다. 붙이면 자동으로 <b>가로 800 × 세로 600픽셀</b> JPEG로 줄여 저장하고, ✕ 를 누르면 이 요청에서 빠집니다.</div>
+      <div class="hint">사진은 선택입니다. 붙이면 자동으로 <b>가로 2400 × 세로 1800픽셀</b> JPEG로 줄여 저장하고, ✕ 를 누르면 이 요청에서 빠집니다.</div>
     </div>
     <button type="button" class="btn-primary" id="schedSave">매장 요청 등록</button>
   </div>
@@ -1264,7 +1264,7 @@
         <span>📷 사진 추가</span>
         <input type="file" id="workPhotoInput" accept="image/*" multiple hidden>
       </label>
-      <div class="hint">사진은 선택입니다. 붙이면 자동으로 <b>가로 800 × 세로 600픽셀</b> JPEG로 줄여 저장하고, ✕ 를 누르면 이 일정에서 빠집니다. 완료처리할 때 이 사진이 업무일지로 그대로 들어갑니다.</div>
+      <div class="hint">사진은 선택입니다. 붙이면 자동으로 <b>가로 2400 × 세로 1800픽셀</b> JPEG로 줄여 저장하고, ✕ 를 누르면 이 일정에서 빠집니다. 완료처리할 때 이 사진이 업무일지로 그대로 들어갑니다.</div>
     </div>
     <button type="button" class="btn-primary" id="workSave">예정작업 등록</button>
   </div>
@@ -1324,7 +1324,7 @@
         <span>📷 사진 추가</span>
         <input type="file" id="editPhotoInput" accept="image/*" multiple hidden>
       </label>
-      <div class="hint">사진의 ✕ 를 누르면 그 사진이 이 기록에서 빠집니다(드라이브 휴지통으로 이동). 새로 추가한 사진은 자동으로 <b>가로 800 × 세로 600픽셀</b> JPEG로 변환하고 오른쪽 아래에 <b>날짜 · 지점명</b>을 박아 저장합니다.</div>
+      <div class="hint">사진의 ✕ 를 누르면 그 사진이 이 기록에서 빠집니다(드라이브 휴지통으로 이동). 새로 추가한 사진은 자동으로 <b>가로 2400 × 세로 1800픽셀</b> JPEG로 변환하고 오른쪽 아래에 <b>날짜 · 지점명</b>을 박아 저장합니다.</div>
     </div>
     <div class="edit-actions">
       <button type="button" class="btn-ghost" id="editCancel">취소</button>
@@ -1519,12 +1519,12 @@
   var IS_REMOTE = !IS_GAS && !IS_PREVIEW && !!APPS_SCRIPT_URL;
   var REMOTE_TIMEOUT = 90000;          // 조회 응답 대기 (ms)
   var REMOTE_UPLOAD_TIMEOUT = 240000;  // 사진 등록·워드 출력 대기 (ms)
-  var APP_VERSION = 'v62';  // 화면 버전 — 배포할 때마다 올린다 (v62: 서버를 NAS 로 · 사진은 ZIP 없이 한 장씩/PC는 폴더 골라 저장)
+  var APP_VERSION = 'v63';  // 화면 버전 — 배포할 때마다 올린다 (v62: 서버를 NAS 로 · 사진은 ZIP 없이 한 장씩/PC는 폴더 골라 저장 · v63: 사진 2400×1800·품질 0.88)
   // 사진 장수 제한 없음 (2026-11-27 지시: "제한은 없애") — 파일 한 장 크기만 본다
   var MAX_FILE_MB = 25;
-  var PHOTO_W = 800;        // 저장할 사진 가로(픽셀) — v30: 업로드 속도를 위해 800×600 으로 줄였다
-  var PHOTO_H = 600;        // 저장할 사진 세로(픽셀)
-  var PHOTO_QUALITY = 0.7;  // JPEG 품질(선명도와 업로드 속도의 절충) — 6×4cm 인쇄에는 충분하다
+  var PHOTO_W = 2400;       // 저장할 사진 가로(픽셀) — v63(2026-12-02): NAS 로 옮겨 여유가 생겨 800×600 → 2400×1800
+  var PHOTO_H = 1800;       // 저장할 사진 세로(픽셀) — 4:3 그대로, 장변 2400px
+  var PHOTO_QUALITY = 0.88; // JPEG 품질 — 0.7 → 0.88 (인쇄·확대해도 덜 뭉개지게)
   var DEFAULT_BRANCHES = ['진천점', '월성점', '본리점', '중리점', '봉무점'];
   var WEEKDAY = ['일', '월', '화', '수', '목', '금', '토'];
 
@@ -5787,7 +5787,7 @@
 
   /**
    * 캔버스 오른쪽 아래에 반투명 어두운 배경 + 흰 글씨로 작게 박는다.
-   *  · 추가 서버 부하 없이 올리기 전에 끝난다 (800×600 기준 약 21px)
+   *  · 추가 서버 부하 없이 올리기 전에 끝난다 (2400×1800 기준 약 62px)
    *  · 글자 폭을 못 재는 브라우저는 글자 수로 어림한다 (캔버스가 없는 검사 환경도 안전)
    */
   function drawWatermark_(ctx, width, height, text) {
@@ -5822,8 +5822,8 @@
   }
 
   /**
-   * 올린 사진을 가로 800 × 세로 600 픽셀 JPEG로 바꾸고 오른쪽 아래에 날짜·지점명을 박는다.
-   *   v49 (2026-11-28 지시): 비율 유지 + 흰 여백 대신 **사진 자체를 800×600 에 꽉 차게 늘려** 저장한다.
+   * 올린 사진을 가로 2400 × 세로 1800 픽셀 JPEG로 바꾸고 오른쪽 아래에 날짜·지점명을 박는다.
+   *   v49 (2026-11-28 지시): 비율 유지 + 흰 여백 대신 **사진 자체를 2400×1800 에 꽉 차게 늘려** 저장한다.
    *   (세로 사진의 양쪽 흰 여백이 사라진다)
    */
   function compressImage(file, width, height, watermark) {
@@ -5856,7 +5856,7 @@
 
       if ('imageSmoothingEnabled' in ctx) ctx.imageSmoothingEnabled = true;
       if ('imageSmoothingQuality' in ctx) ctx.imageSmoothingQuality = 'high';
-      // v49: 여백 없이 800×600 에 꽉 차게 (drawImage(source, 0, 0, width, height))
+      // v49: 여백 없이 2400×1800 에 꽉 차게 (drawImage(source, 0, 0, width, height))
       ctx.drawImage(source, 0, 0, width, height);
       if (source.close) { try { source.close(); } catch (e) {} }
 
