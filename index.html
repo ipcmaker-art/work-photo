@@ -1538,7 +1538,7 @@
   var IS_REMOTE = !IS_GAS && !IS_PREVIEW && !!APPS_SCRIPT_URL;
   var REMOTE_TIMEOUT = 90000;          // 조회 응답 대기 (ms)
   var REMOTE_UPLOAD_TIMEOUT = 240000;  // 사진 등록·워드 출력 대기 (ms)
-  var APP_VERSION = 'v66';  // 화면 버전 — 배포할 때마다 올린다 (v63: 사진 2400×1800·품질 0.88 · v64: 다중 기기 로그인 — 통신 오류로 로그인이 풀리지 않게 · v65: 폰 사진 전체 다운로드 — 미리 받아 한꺼번에 저장(공유 시트/일괄 다운로드) · v66: 폰에서는 저장 폴더 고르기를 건너뛰고 바로 폰 저장 창으로 + 준비 6장 동시)
+  var APP_VERSION = 'v67';  // 화면 버전 — 배포할 때마다 올린다 (v63: 사진 2400×1800·품질 0.88 · v64: 다중 기기 로그인 — 통신 오류로 로그인이 풀리지 않게 · v65: 폰 사진 전체 다운로드 — 미리 받아 한꺼번에 저장(공유 시트/일괄 다운로드) · v66: 폰에서는 저장 폴더 고르기를 건너뛰고 바로 폰 저장 창으로 + 준비 6장 동시 · v67: PC 폴더 저장과 폰 준비 모두 상한 32장까지 전부 동시(대기 없음)
   // 사진 장수 제한 없음 (2026-11-27 지시: "제한은 없애") — 파일 한 장 크기만 본다
   var MAX_FILE_MB = 25;
   var PHOTO_W = 2400;       // 저장할 사진 가로(픽셀) — v63(2026-12-02): NAS 로 옮겨 여유가 생겨 800×600 → 2400×1800
@@ -9298,17 +9298,21 @@
     });
   }
 
-  // 고른 폴더에 사진을 하나씩 쓴다 (진행 표시 N/M)
+  // 고른 폴더에 사진을 **한꺼번에 동시에** 받아 바로 쓴다 (진행 표시 N/M) — v67
   //   result = { done, failed, folder, cancelled, blocked }
-  //   · blocked: 첫 장부터 폴더 쓰기가 보안(SecurityError 등)으로 막혔다 — 폰이 데스크톱 사이트로
+  //   · 예전(v66까지)은 1장 받고 쓰고 120ms 쉬고 다음 장이라 12장이면 1.5초 넘게 기다렸다.
+  //     지금은 모든 사진을 동시에 fetch → getFileHandle → write 로 내보내고(상한 32장 — 12~30장은 전부 동시),
+  //     끝나는 대로 진행률을 올린다. (폴더 하나 안의 파일별 getFileHandle 은 서로 독립이라 동시에 써도 된다)
+  //   · blocked: 폴더 쓰기가 보안(SecurityError 등)으로 막혔다 — 폰이 데스크톱 사이트로
   //     열려 폴더 선택 창이 뜬 경우다. 1장씩 '파일 다운로드' 팝업을 띄우지 않고 폰 저장 창으로 넘긴다(v66).
+  var FOLDER_SAVE_PARALLEL = 32;   // 한 번에 동시에 받을 상한 — 보통 작업(12~30장)은 전부 동시에 발사된다
   function savePhotosIntoFolder(dir, list, meta, result, hooks) {
-    var i = 0;
     var total = list.length;
+    if (!total) return Promise.resolve();
+    var next = 0;
+    var finished = 0;
     var blocked = false;
-    function step() {
-      if (i >= total || blocked) return Promise.resolve();
-      var idx = i;
+    function saveOne(idx) {
       var p = list[idx];
       var name = downloadFileName(meta, idx);
       var direct = (p && (p.original || p.thumb)) || '';
@@ -9324,16 +9328,25 @@
           result.blocked = true;
           return;
         }
+        if (result.blocked) return;   // 폴더가 막힌 뒤에는 1장씩 팝업을 열지 않는다
         result.failed++;
         saveUrlFile((p && (p.download || direct)) || '', name);
-      }).then(function () {
-        i++;
-        if (hooks && hooks.onProgress) hooks.onProgress(i, total);
-        if (blocked) return null;
-        return new Promise(function (resolve) { setTimeout(resolve, 120); }).then(step);
       });
     }
-    return step();
+    function worker() {
+      if (blocked || next >= total) return Promise.resolve();
+      var idx = next++;
+      return saveOne(idx).then(function () {
+        finished++;
+        if (hooks && hooks.onProgress) hooks.onProgress(finished, total);
+        if (blocked) return null;
+        return worker();   // 쉬지 않고 다음 장으로 (v67 — 대기 없이)
+      });
+    }
+    var workers = [];
+    var n = Math.min(FOLDER_SAVE_PARALLEL, total);
+    for (var w = 0; w < n; w++) workers.push(worker());
+    return Promise.all(workers).then(function () {});
   }
 
   // 사진을 320ms 간격으로 한 장씩 차례로 저장한다 (진행 표시 3/36 저장 중…)
@@ -9412,14 +9425,15 @@
   }
 
   // 사진을 모두 미리 받아 둔다 — { files:[{index,blob,file,name}], failed:[index], total }
-  //   6장씩 동시에 받고(v66 — 3장에서 올려 대기 시간을 줄였다), 끝나는 대로 'N / M 준비 중…' 을 올린다.
+  //   모든 사진을 동시에 fetch 하고(상한 32장 — 12~30장은 전부 동시 · v67), 끝나는 대로 'N / M 준비 중…' 을 올린다.
+  var PREPARE_PARALLEL = 32;   // 한 번에 동시에 받을 상한
   function preparePhotoFiles(list, meta, hooks) {
     var total = list.length;
     var slots = [];
     var failed = [];
     var started = 0;
     var finished = 0;
-    var parallel = Math.min(6, total);
+    var parallel = Math.min(PREPARE_PARALLEL, total);
     showLoading('사진 ' + total + '장 준비 중…', '0 / ' + total + ' · 잠시만 기다려 주세요');
     function progress() {
       if (hooks && hooks.onProgress) hooks.onProgress(finished, total);
