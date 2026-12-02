@@ -5,14 +5,14 @@
 
 - 탭: **📅 일정 및 사진등록**(작업 일정 + 작업사진) · **📝 매장 요청** · **📋 전체 내역 조회**
 
-- 저장된 사진과 기록은 Google Drive / Google Sheets 에 있고, 이 저장소에는 없습니다.
-- 앱은 아래 Google Apps Script API 와 통신합니다(공개 실행 주소).
-  `https://script.google.com/macros/s/AKfycbzK8wDACvACdG-Pvbanuuf3Gt2Egw4qxqCz-yTq_mkQHzdBHKX68sQiFKG-O_DGUwbi/exec`
+- 저장된 사진과 기록은 회사 NAS 서버(https://dsnine.i234.me:5001) 에 있고, 이 저장소에는 없습니다.
+- 예전 사진(구글 드라이브)은 주소 그대로 보입니다.
+- 앱은 아래 NAS API 와 통신합니다.
+  `https://dsnine.i234.me:5001/wp`
   - 조회 `GET ?action=list|calendarbundle|calendar|workschedules|storerequests|export|exportrequests|exportrequest|drivestatus|uploadtoken`
   - 사진 빠른 업로드 `POST` `action=startDriveLink|pollDriveLink|getUploadToken|attachPhotoIds` (사진은 폰에서 구글 드라이브로 직접)
   - 저장 `POST` (JSON body, `Content-Type: text/plain`)
-- 이 주소로 열면 Apps Script 화면이 아니라 이 정적 페이지가 뜨므로
-  "이 애플리케이션은 Google Apps Script 사용자가 만들었습니다" 경고 띠가 나오지 않습니다.
+- 화면은 이 저장소(GitHub Pages)에서 열리고, 자료는 NAS 서버가 보관합니다.
 
 ## 파일
 

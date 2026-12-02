@@ -9431,11 +9431,9 @@
       if (/저장 중/.test(btn.textContent || '')) return;
       btn.textContent = '⏳ 준비 중… (' + sec + '초)';
     }, 1000);
-    savePhotosToDevice(list, meta, function (result) {
+    savePhotosToDevice(list, meta, function () {
+      // 폴더 저장·개별 다운로드·취소 어느 쪽이 끝나도 버튼은 원래대로 돌려놓는다
       restore();
-      if (!result || result.cancelled) return;
-      if (!result.folder) return;   // 한 장씩 저장은 downloadPhotosOneByOne 이 안내한다
-      if (result.done) btn.textContent = label;
     });
   }
 
