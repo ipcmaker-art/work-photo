@@ -4901,7 +4901,7 @@
       if (!res || res.ok === false) throw new Error((res && res.error) || '지금 자료를 확인하지 못했습니다.');
       var lines = ['지금 나스 DB — ' + dbCountsText(res.counts)];
       if (res.size) lines.push('파일 크기 ' + dbFileSize(res.size));
-      if (res.backups && res.backups.length) lines.push('최근 안전 복사본: ' + res.backups[0]);
+      if (res.backups && res.backups.length) lines.push('안전 복사본 ' + res.backups.length + '개: ' + res.backups.join(' · '));
       $('dbNow').textContent = lines.join('\n');
     }).catch(function (err) {
       $('dbNow').textContent = (err && err.message) || '지금 자료를 확인하지 못했습니다.';
