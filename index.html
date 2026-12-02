@@ -693,14 +693,21 @@
   .rec-block-head .rec-block-title{margin:0;}
   .rec-dl-all{border:1px solid #c7d7fe; background:#eef4ff; color:#1d4ed8; font-size:11.5px; font-weight:800; border-radius:9px; padding:6px 10px; white-space:nowrap;}
   .rec-dl-all:disabled{opacity:.7;}
-  /* 📲 v69 — [📥 사진 전체 다운로드] 옆에 나란히 놓는 [📲 사진 공유] (2026-12-02 "하나는 그냥저장 하나는 공유" / "버튼 두개") */
+  /* 📲 v69 — [📥 전체 다운로드] 옆에 나란히 놓는 [📲 사진 공유] (2026-12-02 "하나는 그냥저장 하나는 공유" / "버튼 두개") */
   .rec-dl-btns{display:flex; align-items:center; gap:6px; margin-left:auto; flex-wrap:wrap;}
   .rec-share-all{border:1px solid #bbf7d0; background:#f0fdf4; color:#15803d; font-size:11.5px; font-weight:800; border-radius:9px; padding:6px 10px; white-space:nowrap;}
   .rec-share-all:disabled{opacity:.7;}
-  /* 폰(390px)에서는 제목 다음 줄에 두 버튼이 나란히 — 안 들어가면 한 줄씩 깔끔하게 접힌다 */
+  /* 📁 v71 — [📥 전체 다운로드] [📁 폴더 저장] [📲 사진 공유] 세 버튼 (2026-12-02 "기존 바로 받는것도있고 / 폴더 지정하게") */
+  .rec-folder-all{border:1px solid #ddd6fe; background:#ede9fe; color:#5b21b6; font-size:11.5px; font-weight:800; border-radius:9px; padding:6px 10px; white-space:nowrap;}
+  .rec-folder-all:disabled{opacity:.7;}
+  .rec-dl-btns button[hidden]{display:none;}
+  .dl-btn.folder{background:#f5f3ff; border-color:#ddd6fe; color:#5b21b6;}
+  /* 폰(390px)에서는 제목 다음 줄에 세 버튼이 알약으로 — 자리가 모자라면 둘째 줄로 접힌다 */
   @media (max-width:639px){
-    .rec-dl-btns{flex:1 1 100%; margin-left:0;}
-    .rec-dl-btns .rec-dl-all,.rec-dl-btns .rec-share-all{flex:1 1 auto; text-align:center;}
+    .rec-dl-btns{flex:1 1 100%; margin-left:0; gap:5px;}
+    .rec-dl-btns .rec-dl-all,.rec-dl-btns .rec-folder-all,.rec-dl-btns .rec-share-all{
+      flex:1 1 30%; min-width:0; text-align:center; font-size:10.5px; padding:6px 4px; letter-spacing:-.2px;
+    }
   }
   .rec-photos{display:grid; grid-template-columns:repeat(auto-fill,minmax(84px,1fr)); gap:8px;}
   .rec-photo-cell{display:flex; flex-direction:column; gap:4px; min-width:0;}
@@ -900,6 +907,10 @@
     .dl-card h3{color:#f2f4f7;}
     .dl-btn{background:#232833; color:#e4e7ec; border-color:#2a2f3a;}
     .dl-btn.primary{background:var(--brand); color:#fff; border-color:var(--brand);}
+    .dl-btn.folder{background:#241f38; border-color:#4c3d80; color:#c4b5fd;}
+    .rec-dl-all{background:#1b2a4a; border-color:#2b4270; color:#93b4ff;}
+    .rec-folder-all{background:#241f38; border-color:#4c3d80; color:#c4b5fd;}
+    .rec-share-all{background:#17341f; border-color:#2d6a3f; color:#86efac;}
     /* v49 — 새 영역도 어두운 화면에 맞춘다 (입력칸은 지시대로 흰색 유지) */
     .write-card{background:#151d2e; border-color:#26355a;}
     .write-card .card{background:#181b21; border-color:#2a3350;}
@@ -1518,6 +1529,7 @@
       <p class="dl-sub" id="dlSub"></p>
       <button type="button" class="dl-btn" id="dlOne">이 사진 1장만 받기</button>
       <button type="button" class="dl-btn primary" id="dlAll">전체 받기</button>
+      <button type="button" class="dl-btn folder" id="dlFolderAll">📁 폴더 선택 저장</button>
       <button type="button" class="dl-btn" id="dlShareAll">📲 전체 사진 공유</button>
       <button type="button" class="dl-btn ghost" id="dlCancel">취소</button>
     </div>
@@ -1561,7 +1573,7 @@
   var IS_REMOTE = !IS_GAS && !IS_PREVIEW && !!APPS_SCRIPT_URL;
   var REMOTE_TIMEOUT = 90000;          // 조회 응답 대기 (ms)
   var REMOTE_UPLOAD_TIMEOUT = 240000;  // 사진 등록·워드 출력 대기 (ms)
-  var APP_VERSION = 'v70';  // 화면 버전 — 배포할 때마다 올린다 (v63: 사진 2400×1800·품질 0.88 · v64: 다중 기기 로그인 — 통신 오류로 로그인이 풀리지 않게 · v65: 폰 사진 전체 다운로드 — 미리 받아 한꺼번에 저장 · v66: 폰에서는 저장 폴더 고르기를 건너뛰고 바로 폰 저장 창으로 · v67: PC 폴더 저장과 폰 준비 모두 상한 32장까지 전부 동시(대기 없음) · v68: 폰도 중간 선택 창 없이 받은 즉시 바로 일괄 저장 · v69: 상세창에 [📥 전체 저장] 옆 [📲 사진 공유] 버튼 두 개 — 누르면 미리 받아 곧바로 공유 시트 · v70: 상세창을 열 때 사진을 조용히 미리 받아 두어 [📲 사진 공유]가 중간 창 없이 곧바로 열리고, 10장이 넘으면 10장씩 나눠 앞 묶음부터 바로 공유 → 남은 장은 [📲 남은 N장 이어서 공유] 버튼 하나로)
+  var APP_VERSION = 'v71';  // 화면 버전 — 배포할 때마다 올린다 (v63: 사진 2400×1800·품질 0.88 · v64: 다중 기기 로그인 — 통신 오류로 로그인이 풀리지 않게 · v65: 폰 사진 전체 다운로드 — 미리 받아 한꺼번에 저장 · v66: 폰에서는 저장 폴더 고르기를 건너뛰고 바로 폰 저장 창으로 · v67: PC 폴더 저장과 폰 준비 모두 상한 32장까지 전부 동시(대기 없음) · v68: 폰도 중간 선택 창 없이 받은 즉시 바로 일괄 저장 · v69: 상세창에 [📥 전체 저장] 옆 [📲 사진 공유] 버튼 두 개 — 누르면 미리 받아 곧바로 공유 시트 · v70: 상세창을 열 때 사진을 조용히 미리 받아 두어 [📲 사진 공유]가 중간 창 없이 곧바로 열리고, 10장이 넘으면 10장씩 나눠 앞 묶음부터 바로 공유 → 남은 장은 [📲 남은 N장 이어서 공유] 버튼 하나로 · v71: 버튼 세 개 — [📥 전체 다운로드]는 폴더 창 없이 바로 저장, [📁 폴더 저장]은 안드로이드 크롬(앱 포함)·PC 크롬에서 startIn:'downloads'로 폴더를 골라 32장 동시 저장, [📲 사진 공유]는 v70 그대로)
   // 사진 장수 제한 없음 (2026-11-27 지시: "제한은 없애") — 파일 한 장 크기만 본다
   var MAX_FILE_MB = 25;
   var PHOTO_W = 2400;       // 저장할 사진 가로(픽셀) — v63(2026-12-02): NAS 로 옮겨 여유가 생겨 800×600 → 2400×1800
@@ -5731,6 +5743,7 @@
     });
     $('dlOne').addEventListener('click', downloadLightboxOne);
     $('dlAll').addEventListener('click', downloadLightboxAll);
+    $('dlFolderAll').addEventListener('click', downloadLightboxFolderAll);   // 📁 v71 — 고른 폴더에 저장
     $('dlShareAll').addEventListener('click', shareLightboxAll);   // 📲 v69 — 전체 사진 공유
     $('dlCancel').addEventListener('click', closeDlChooser);
     $('dlChooser').addEventListener('click', function (e) {
@@ -9172,12 +9185,13 @@
    *   \"작업사진 다운받을때 전체를 받을건지 하나만 받을건지 묻고 전체선택하면 일괄받을수 있게\"
    *   \"그냥 사진을 갤러리 폴더에 한장씩 다 들어가게해\"  (v62)
    *   \"PC에서 다운받을 때 경로(저장 폴더) 지정하게 할 수 있지?\" → \"ㅇㅋ\"  (v62)
-   *   · PC(크롬·엣지 — showDirectoryPicker 지원) — 저장 폴더를 한 번 고르면
-   *     그 폴더에 {날짜}_{지점}_{번호}.jpg 로 사진을 하나씩 바로 쓴다.
-   *     폴더 고르기를 취소하면 아무것도 저장하지 않고 멈춘다.
-   *   · v66(2026-12-02 제보 — 폰에서 Camera 폴더를 골랐더니 1장씩 '파일 다운로드' 팝업):
-   *     폰(안드로이드·아이폰)에는 showDirectoryPicker 가 있어도 **폴더 선택 창을 열지 않고**
-   *     바로 아래 폰 저장 창으로 간다 — 안드로이드 Scoped Storage 때문에 폴더 쓰기가 실패한다.
+   *   · v71(2026-12-02 "기존 바로 받는것도있고 / 폴더 지정하게") — 버튼을 둘로 나눈 기준:
+   *     [📥 전체 다운로드] 는 폴더 선택 창 없이 **언제나 바로** 일괄 저장(브라우저 Download 폴더),
+   *     [📁 폴더 저장] 은 크롬(안드로이드 크롬 앱 설치 포함)·PC 크롬에서 showDirectoryPicker
+   *     (startIn:'downloads')로 저장할 폴더를 골라 그 폴더에 {날짜}_{지점}_{번호}.jpg 로 바로 쓴다.
+   *     · v66(2026-12-02 제보 — 폰에서 Camera 폴더를 골랐더니 1장씩 '파일 다운로드' 팝업)의 교훈:
+   *       폰에서도 폴더는 되지만 Camera 같은 시스템 폴더는 Scoped Storage 가 막는다 —
+   *       그래서 폴더 저장은 따로 두고, 막히면 짧게 안내하고 1장씩 팝업 없이 바로 저장으로 넘긴다.
    *   · 모바일·미지원 브라우저 — v65(2026-12-02): 사진을 모두 미리 받아 둔다.
    *     v68(2026-12-02 "크롬은 되는데 저장 누르면 그냥 저장시키자. 한장씩 저장은 따로 있으니."):
    *     미리 받은 즉시 **골라 묻는 창 없이 바로** 한꺼번에 내려준다(사진마다 [⬇ 저장] 버튼은 그대로).
@@ -9281,12 +9295,13 @@
     });
   }
 
-  /* ---------- PC — 저장할 폴더 고르기 (File System Access API) ---------- */
-  // 폰(안드로이드·아이폰)인가 — 폰에서는 저장 폴더 고르기를 쓰지 않는다 (v66)
-  //   · 안드로이드 삼성 인터넷·크롬에도 window.showDirectoryPicker 가 **있다.**
-  //     그래서 예전에는 폰에서도 폴더 선택 창이 떴고, 사용자가 Camera 폴더를 고르면
-  //     안드로이드 Scoped Storage 보안 때문에 getFileHandle/createWritable 이 실패해
-  //     결국 예전 폴백(1장씩 '파일 다운로드' 팝업)으로 떨어져 느리고 막혔다.
+  /* ---------- 저장할 폴더 고르기 (File System Access API) — v71 에서 폰(크롬)에도 되살림 ---------- */
+  //   "핸드폰 앱에서 폴더를 지정해서 다운받게 해줘" (2026-12-02)
+  //   · 안드로이드 크롬 132+ 는 showDirectoryPicker 로 Download 하위 폴더에 바로 쓸 수 있다.
+  //   · v66 에서는 삼성 인터넷이 Camera 폴더를 막아 **모든 폰**에서 껐는데, v71 부터는
+  //     [📁 폴더 저장] 버튼을 **따로** 두어 크롬(앱 설치 포함)에서 폴더를 골라 저장한다.
+  //     [📥 전체 다운로드]는 예전처럼 폴더 선택 창 없이 바로 내려받는다.
+  //   · 시작 위치는 startIn:'downloads' — Camera 같은 시스템 폴더 대신 Download 를 먼저 보여 준다.
   function isMobileDevice() {
     var ua = (typeof navigator !== 'undefined' && navigator && navigator.userAgent) || '';
     return /Android|iPhone|iPad|iPod|Mobile/i.test(String(ua)) ||
@@ -9294,33 +9309,48 @@
         /Macintosh/i.test(String(ua)));   // 아이패드(Safari 데스크톱 모드)
   }
 
+  // showDirectoryPicker 가 있는 브라우저(안드로이드 크롬·PC 크롬·엣지)면 폰·PC 모두 폴더 저장을 연다 — v71
   function canPickSaveFolder() {
     if (typeof window === 'undefined' || !window) return false;
-    if (typeof window.showDirectoryPicker !== 'function') return false;
-    // 폰은 폴더 선택 창을 열지 않고 폰 전용 저장(미리 받아 한꺼번에)으로 간다 — v66
-    if (isMobileDevice()) return false;
-    return true;
+    return typeof window.showDirectoryPicker === 'function';
   }
 
-  // 폴더 선택 결과 — { supported, dir, cancelled }
-  //   · 미지원 브라우저는 supported:false → 한 장씩 개별 다운로드
-  //   · 사용자가 취소하면 cancelled:true → 아무것도 저장하지 않는다
+  // 폴더 선택 결과 — { supported, dir, cancelled, blocked }
+  //   · 미지원 브라우저는 supported:false → 바로 내려받기
+  //   · 사용자가 취소(AbortError)하면 cancelled:true → 아무것도 저장하지 않는다
+  //   · 시스템 폴더라 브라우저가 거부(SecurityError·NotAllowedError)하면 blocked:true
+  //     → 부르는 쪽이 짧게 안내하고 [📥 전체 다운로드] 길로 넘긴다 (1장씩 팝업 없음)
   function pickSaveFolder() {
-    if (!canPickSaveFolder()) return Promise.resolve({ supported: false, dir: null, cancelled: false });
-    var asked;
-    try {
-      asked = window.showDirectoryPicker({ mode: 'readwrite' });
-    } catch (err) {
-      return Promise.resolve({ supported: false, dir: null, cancelled: false, error: err });
+    if (!canPickSaveFolder()) {
+      return Promise.resolve({ supported: false, dir: null, cancelled: false, blocked: false });
+    }
+    // startIn:'downloads' 로 열어 Camera 대신 Download 하위 폴더를 쉽게 고르게 한다 (v71)
+    var asked = null;
+    var lastErr = null;
+    var tries = [{ mode: 'readwrite', startIn: 'downloads' }, { mode: 'readwrite' }, {}];
+    for (var i = 0; i < tries.length && !asked; i++) {
+      try {
+        asked = window.showDirectoryPicker(tries[i]);
+        lastErr = null;
+      } catch (err) {
+        lastErr = err;   // 이 옵션을 모르는 브라우저 — 다음 옵션으로
+      }
+    }
+    if (!asked) {
+      return Promise.resolve({ supported: true, dir: null, cancelled: false, blocked: true, error: lastErr });
     }
     return Promise.resolve(asked).then(function (dir) {
       if (!dir || typeof dir.getFileHandle !== 'function') {
-        return { supported: false, dir: null, cancelled: false };
+        return { supported: false, dir: null, cancelled: false, blocked: false };
       }
-      return { supported: true, dir: dir, cancelled: false };
+      return { supported: true, dir: dir, cancelled: false, blocked: false };
     }, function (err) {
       var name = (err && err.name) || '';
-      return { supported: true, dir: null, cancelled: (name === 'AbortError' || name === 'NotAllowedError'), error: err };
+      if (name === 'AbortError') {
+        return { supported: true, dir: null, cancelled: true, blocked: false, error: err };
+      }
+      // SecurityError·NotAllowedError — 고른 폴더가 기기 보안상 쓸 수 없는 곳(시스템 폴더)이다
+      return { supported: true, dir: null, cancelled: false, blocked: true, error: err };
     });
   }
 
@@ -9340,8 +9370,9 @@
   //   · 예전(v66까지)은 1장 받고 쓰고 120ms 쉬고 다음 장이라 12장이면 1.5초 넘게 기다렸다.
   //     지금은 모든 사진을 동시에 fetch → getFileHandle → write 로 내보내고(상한 32장 — 12~30장은 전부 동시),
   //     끝나는 대로 진행률을 올린다. (폴더 하나 안의 파일별 getFileHandle 은 서로 독립이라 동시에 써도 된다)
-  //   · blocked: 폴더 쓰기가 보안(SecurityError 등)으로 막혔다 — 폰이 데스크톱 사이트로
-  //     열려 폴더 선택 창이 뜬 경우다. 1장씩 '파일 다운로드' 팝업을 띄우지 않고 폰 저장 창으로 넘긴다(v66).
+  //   · blocked: 폴더 쓰기가 보안(SecurityError 등)으로 막혔다 — 고른 폴더가 시스템 폴더(Camera 등)라
+  //     브라우저가 거부한 경우다. 1장씩 '파일 다운로드' 팝업을 띄우지 않고 [📥 전체 다운로드] 길로 넘긴다(v71).
+  //   · v71 — 상세창을 열 때 미리 받아 둔 사진(hooks.prefetched)이 있으면 다시 받지 않고 그 blob 을 바로 쓴다.
   var FOLDER_SAVE_PARALLEL = 32;   // 한 번에 동시에 받을 상한 — 보통 작업(12~30장)은 전부 동시에 발사된다
   function savePhotosIntoFolder(dir, list, meta, result, hooks) {
     var total = list.length;
@@ -9349,13 +9380,24 @@
     var next = 0;
     var finished = 0;
     var blocked = false;
+    // 미리 받아 둔 사진 — [{index, blob}] → index 별 blob (다시 fetch 하지 않는다)
+    var cached = {};
+    var prefetched = (hooks && hooks.prefetched) || null;
+    (((prefetched && prefetched.files) || [])).forEach(function (f) {
+      if (f && f.blob && f.index !== undefined) cached[f.index] = f.blob;
+    });
     function saveOne(idx) {
       var p = list[idx];
       var name = downloadFileName(meta, idx);
       var direct = (p && (p.original || p.thumb)) || '';
-      var job = isDataUrl(direct)
-        ? writeBlobToFolder(dir, name, dataUrlToBlob(direct) || new Blob([], { type: 'image/jpeg' }))
-        : fetchPhotoBlob(p).then(function (blob) { return writeBlobToFolder(dir, name, blob); });
+      var job;
+      if (cached[idx]) {
+        job = writeBlobToFolder(dir, name, cached[idx]);
+      } else if (isDataUrl(direct)) {
+        job = writeBlobToFolder(dir, name, dataUrlToBlob(direct) || new Blob([], { type: 'image/jpeg' }));
+      } else {
+        job = fetchPhotoBlob(p).then(function (blob) { return writeBlobToFolder(dir, name, blob); });
+      }
       return job.then(function () {
         result.done++;
       }, function (err) {
@@ -9417,7 +9459,7 @@
 
   /* ---------- 한 곳에서 시작 — PC면 폴더, 폰이면 미리 받아 한꺼번에 (v65) ---------- */
   /*
-   *   "모바일에서 [📥 사진 전체 다운로드] 하면 1장만 저장되고 나머지가 막힌다" (2026-12-02)
+   *   "모바일에서 [📥 전체 다운로드] 하면 1장만 저장되고 나머지가 막힌다" (2026-12-02)
    *     · 폰 브라우저(삼성 인터넷·크롬)는 첫 a.click() 이 끝나면 사용자 제스처가 끝난 것으로 보고
    *       두 번째부터 자동 다운로드를 막는다. 사진마다 fetch 로 기다리면 그 사이 제스처가 더 빨리 끊긴다.
    *     · 그래서 폰에서는 (1) 사진을 모두 fetch→blob 으로 미리 받아 두고(진행 표시),
@@ -9599,85 +9641,118 @@
   }
 
   //   photos=[{thumb,original,download}], meta={date,branch,author}
+  //
+  //   ── 📥 [전체 다운로드] (v71) — 폴더 선택 창 없이 **언제나** 바로 일괄 저장한다.
+  //      "기존 바로 받는것도있고 / 폴더 지정하게" (2026-12-02)
+  //      · PC 크롬·안드로이드 크롬(앱 설치 포함) 모두 브라우저의 Download 폴더로 바로 떨어진다.
+  //        폴더를 고르고 싶으면 바로 옆 [📁 폴더 저장] 을 누른다.
+  //      · 1장은 묻지 않고 바로, 여러 장은 **미리 받은 즉시 한꺼번에 저장**(중간 선택 창 없음 — v68)
+  //        "크롬은 되는데 저장 누르면 그냥 저장시키자. 한장씩 저장은 따로 있으니."
+  //      · 준비를 1초 안에 끝내야 클릭의 사용자 제스처가 살아 있어 여러 파일 저장이 한 번에 허용된다.
   function savePhotosToDevice(photos, meta, cb) {
     var list = photos || [];
-    if (!list.length) return;
+    if (!list.length) return Promise.resolve();
     closeMobileSaveSheet();   // 앞서 열어 둔 저장 창이 남아 있으면 닫고 새로 시작한다
     function done(result) {
       if (cb) cb(result);
       return result;
     }
-    // 폰·미지원 — 1장은 묻지 않고 바로, 여러 장은 **미리 받은 즉시 한꺼번에 저장**(중간 선택 창 없음 — v68)
-    //   "크롬은 되는데 저장 누르면 그냥 저장시키자. 한장씩 저장은 따로 있으니." (2026-12-02)
-    //   · 사진마다 [⬇ 저장] 버튼이 이미 있으므로, 전체 다운로드는 골라 묻는 창 없이 바로 내려준다.
-    //   · 준비를 1초 안에 끝내야 클릭의 사용자 제스처가 살아 있어 여러 파일 저장이 한 번에 허용된다.
-    function mobilePath() {
-      if (list.length === 1) {
-        return savePhotoFile(list[0], downloadFileName(meta, 0)).then(function (ok) {
-          toast(ok ? '사진 1장을 저장했습니다.' : '사진을 저장하지 못했습니다.', ok ? 'ok' : 'err',
-            ok ? TOAST_MS_SHORT : undefined);
-          return done({ done: ok ? 1 : 0, total: 1, failed: ok ? 0 : 1, mobile: true });
-        });
-      }
-      // v70 — 상세창을 열 때 미리 받아 둔 사진이 있으면 그대로 쓴다 (같은 사진을 두 번 받지 않는다)
-      var prefetched = prefetchSlotFor(meta || {}, list);
-      if (prefetched && prefetched.done && (prefetched.files || []).length) {
-        hideLoading();
-        return finishMobileSave(prefetched.files, prefetched.failed || [], list, meta, done);
-      }
-      if (prefetched && prefetched.running) {
-        // 미리 받는 중이었다 — 그 결과를 기다렸다가 바로 저장한다
-        showLoading('사진 ' + list.length + '장 준비 중…', '0 / ' + list.length + ' · 잠시만 기다려 주세요');
-        return ensurePrefetch(prefetched).then(function () {
-          hideLoading();
-          return finishMobileSave(prefetched.files || [], prefetched.failed || [], list, meta, done);
-        }, function () {
-          hideLoading();
-          return finishMobileSave([], [], list, meta, done);
-        });
-      }
-      return preparePhotoFiles(list, meta).then(function (prepared) {
-        hideLoading();
-        return finishMobileSave(prepared.files || [], prepared.failed || [], list, meta, done);
+    if (list.length === 1) {
+      return savePhotoFile(list[0], downloadFileName(meta, 0)).then(function (ok) {
+        toast(ok ? '사진 1장을 저장했습니다.' : '사진을 저장하지 못했습니다.', ok ? 'ok' : 'err',
+          ok ? TOAST_MS_SHORT : undefined);
+        return done({ done: ok ? 1 : 0, total: 1, failed: ok ? 0 : 1, mobile: true });
       });
     }
-    if (!canPickSaveFolder()) return mobilePath();
-    pickSaveFolder().then(function (picked) {
-      if (picked.supported && picked.cancelled) {
+    // v70 — 상세창을 열 때 미리 받아 둔 사진이 있으면 그대로 쓴다 (같은 사진을 두 번 받지 않는다)
+    var prefetched = prefetchSlotFor(meta || {}, list);
+    if (prefetched && prefetched.done && (prefetched.files || []).length) {
+      hideLoading();
+      return Promise.resolve(finishMobileSave(prefetched.files, prefetched.failed || [], list, meta, done));
+    }
+    if (prefetched && prefetched.running) {
+      // 미리 받는 중이었다 — 그 결과를 기다렸다가 바로 저장한다
+      showLoading('사진 ' + list.length + '장 준비 중…', '0 / ' + list.length + ' · 잠시만 기다려 주세요');
+      return ensurePrefetch(prefetched).then(function () {
+        hideLoading();
+        return finishMobileSave(prefetched.files || [], prefetched.failed || [], list, meta, done);
+      }, function () {
+        hideLoading();
+        return finishMobileSave([], [], list, meta, done);
+      });
+    }
+    return preparePhotoFiles(list, meta).then(function (prepared) {
+      hideLoading();
+      return finishMobileSave(prepared.files || [], prepared.failed || [], list, meta, done);
+    });
+  }
+
+  //   ── 📁 [폴더 저장] (v71) — "핸드폰 앱에서 폴더를 지정해서 다운받게 해줘"
+  //      · 크롬(안드로이드 크롬 앱 설치 포함)·PC 크롬에서 showDirectoryPicker 로 폴더를 고르고
+  //        startIn:'downloads' 로 열어 Download 하위 폴더를 쉽게 고르게 한다.
+  //      · 고른 폴더에 사진을 32장 동시로 쓴다. 미리 받아 둔 사진이 있으면 그 blob 을 그대로 써서 더 빠르다.
+  //      · 사용자가 취소(AbortError)하면 아무것도 저장하지 않는다.
+  //      · 시스템 폴더(Camera 등)라 브라우저가 거부하면 짧게 안내하고 [📥 전체 다운로드] 길로 넘긴다
+  //        (1장씩 '파일 다운로드' 팝업은 절대 띄우지 않는다).
+  function savePhotosToFolder(photos, meta, cb) {
+    var list = photos || [];
+    if (!list.length) return Promise.resolve();
+    closeMobileSaveSheet();
+    function done(result) {
+      if (cb) cb(result);
+      return result;
+    }
+    function blockedMessage() {
+      return '이 폴더는 기기 보안상 저장할 수 없습니다. Download 안에 새 폴더를 골라 주세요. ' +
+        list.length + '장은 바로 내려받기로 저장했습니다.';
+    }
+    // 바로 다운로드로 넘긴다 — 안내는 저장이 끝난 뒤에 띄워야 저장 안내에 덮어쓰이지 않는다
+    function fallbackToDirect(why) {
+      return savePhotosToDevice(list, meta, function (r) {
+        if (why) toast(why, 'err');
+        return done(r);
+      });
+    }
+    if (!canPickSaveFolder()) {
+      return fallbackToDirect('이 브라우저는 폴더 고르기를 지원하지 않아 바로 내려받기로 저장했습니다.');
+    }
+    return Promise.resolve(pickSaveFolder()).then(function (picked) {
+      if (picked && picked.cancelled) {
         toast('폴더 선택을 취소했습니다. 사진을 저장하지 않았습니다.', 'err', TOAST_MS_SHORT);
         // 취소해도 버튼은 제자리로 돌려놓는다 — '⏳ 준비 중…' 에 멈춰 다시 누를 수 없으면 안 된다
-        done({ done: 0, total: list.length, failed: 0, cancelled: true });
-        return;
+        return done({ done: 0, total: list.length, failed: 0, cancelled: true });
       }
-      if (picked.supported && picked.dir) {
-        var folder = picked.dir.name || '선택한 폴더';
-        var result = { done: 0, total: list.length, failed: 0, folder: folder, cancelled: false };
-        showLoading('사진 ' + list.length + '장을 ‘' + folder + '’ 폴더에 저장 중…', '0 / ' + list.length);
-        savePhotosIntoFolder(picked.dir, list, meta, result, {
-          onProgress: function (done, total) {
-            if ($('loadingSub')) $('loadingSub').textContent = done + ' / ' + total + ' 저장 중…';
-          }
-        }).then(function () {
-          hideLoading();
-          // 폰(데스크톱 사이트로 열린 경우)에서 폴더 쓰기가 막혔다 — 1장씩 팝업 대신 폰 저장 창으로 (v66)
-          if (result.blocked) {
-            toast('이 기기에서는 폴더 저장이 막혀 있어 한꺼번에 저장하는 창으로 넘어갑니다.', 'err');
-            return mobilePath();
-          }
-          toast('사진 ' + result.done + '장을 ‘' + folder + '’ 폴더에 저장했습니다.' +
-            (result.failed ? ' (' + result.failed + '장은 개별 다운로드로 넘겼습니다)' : ''),
-            result.failed ? 'err' : 'ok', result.failed ? undefined : TOAST_MS_SHORT);
-          if (cb) cb(result);
-        }, function () {
-          // 예상치 못한 오류에도 진행 표시가 화면에 남지 않게 (v69)
-          hideLoading();
-          toast('폴더에 저장하지 못했습니다. 사진마다 [⬇ 저장]을 눌러 주세요.', 'err');
-          if (cb) cb(result);
-        });
-        return;
+      if (!picked || !picked.dir) {
+        // 시스템 폴더를 골랐거나 브라우저가 폴더 쓰기를 거부했다 — 1장씩 팝업 대신 바로 내려받기로
+        return fallbackToDirect(blockedMessage());
       }
-      // 폴더 고르기를 지원하지 않는 환경 — 폰과 같은 길로
-      mobilePath();
+      var folder = picked.dir.name || '선택한 폴더';
+      var result = { done: 0, total: list.length, failed: 0, folder: folder, cancelled: false, blocked: false };
+      // 미리 받아 둔 사진이 있으면 그대로 쓴다 — 다시 받지 않으니 폴더 쓰기가 곧바로 시작된다 (v71)
+      var ready = prefetchSlotFor(meta || {}, list);
+      var reuse = (ready && ready.done && (ready.files || []).length) ? ready : null;
+      showLoading('사진 ' + list.length + '장을 ‘' + folder + '’ 폴더에 저장 중…', '0 / ' + list.length);
+      return savePhotosIntoFolder(picked.dir, list, meta, result, {
+        prefetched: reuse,
+        onProgress: function (finished, total) {
+          if ($('loadingSub')) $('loadingSub').textContent = finished + ' / ' + total + ' 저장 중…';
+        }
+      }).then(function () {
+        hideLoading();
+        // 폴더 쓰기가 보안상 막혔다 — 안내하고 [📥 전체 다운로드] 길로 넘긴다 (v71)
+        if (result.blocked) {
+          return fallbackToDirect(blockedMessage());
+        }
+        toast('사진 ' + result.done + '장을 ‘' + folder + '’ 폴더에 저장했습니다.' +
+          (result.failed ? ' (' + result.failed + '장은 개별 다운로드로 넘겼습니다)' : ''),
+          result.failed ? 'err' : 'ok', result.failed ? undefined : TOAST_MS_SHORT);
+        return done(result);
+      }, function () {
+        // 예상치 못한 오류에도 진행 표시가 화면에 남지 않게 (v69)
+        hideLoading();
+        toast('폴더에 저장하지 못했습니다. 사진마다 [⬇ 저장]을 눌러 주세요.', 'err');
+        return done(result);
+      });
     });
   }
 
@@ -9725,7 +9800,7 @@
    *       그 클릭으로 남은 장을 바로 공유 → 다 보내면 1.2초 안내.
    *     · 정말 막히는 경우(미리 받기 전에 눌렀거나 브라우저가 거부)에만 [📲 지금 공유 열기] 안전망.
    *     · navigator.share 가 없거나 파일 공유를 못 하는 PC 브라우저는 사진을 받지도 않고
-   *       [📥 사진 전체 다운로드]를 안내한다(불필요한 트래픽 없음).
+   *       [📥 전체 다운로드]를 안내한다(불필요한 트래픽 없음).
    * -------------------------------------------------------------- */
 
   // 한 번에 넘길 수 있는 양 — 크롬 Web Share 제한(10장·50MiB)보다 조금 안전하게
@@ -9891,7 +9966,7 @@
   function launchSharePlan(slots, failed, total) {
     var chunks = shareChunkPlan(slots);
     if (!chunks.length) {
-      toast('사진을 미리 받지 못했습니다. [📥 사진 전체 다운로드]로 받아 주세요.', 'err');
+      toast('사진을 미리 받지 못했습니다. [📥 전체 다운로드]로 받아 주세요.', 'err');
       return Promise.resolve({ shared: 0, total: total || 0, failed: failed || 0 });
     }
     sharePlan = { chunks: chunks, at: 0, total: total || (slots || []).length,
@@ -9910,8 +9985,8 @@
       var many = (plan.total || 0) > files.length;
       abortSharePlan();
       toast(many
-        ? '이 브라우저는 사진 여러 장 공유를 지원하지 않습니다. [📥 사진 전체 다운로드]를 이용해 주세요.'
-        : '이 브라우저는 사진 공유를 지원하지 않습니다. [📥 사진 전체 다운로드]를 이용해 주세요.', 'err');
+        ? '이 브라우저는 사진 여러 장 공유를 지원하지 않습니다. [📥 전체 다운로드]를 이용해 주세요.'
+        : '이 브라우저는 사진 공유를 지원하지 않습니다. [📥 전체 다운로드]를 이용해 주세요.', 'err');
       return Promise.resolve({ state: 'unsupported' });
     }
     return requestPhotoShare(files, plan.total, plan.failed).then(function (state) {
@@ -9956,7 +10031,7 @@
     $('shrSub').textContent = '사진 ' + shareReady.files.length + '장을 미리 받아 두었습니다. 아래 [📲 지금 공유 열기]를 누르면 공유 창이 열립니다.' +
       (shareReady.failed ? ' (' + shareReady.failed + '장은 미리 받지 못했습니다.)' : '');
     $('shrOpen').textContent = '📲 지금 공유 열기';
-    $('shrNote').textContent = '공유 창이 계속 열리지 않으면 [📥 사진 전체 다운로드]로 받아 주세요. (창 바깥을 누르면 닫힙니다.)';
+    $('shrNote').textContent = '공유 창이 계속 열리지 않으면 [📥 전체 다운로드]로 받아 주세요. (창 바깥을 누르면 닫힙니다.)';
     $('shareReady').hidden = false;
   }
 
@@ -9999,13 +10074,13 @@
           closeShareReadySheet();
           toast('공유를 취소했습니다.', 'err', TOAST_MS_SHORT);
         } else {
-          toast('공유 창을 열지 못했습니다. [📥 사진 전체 다운로드]로 받아 주세요.', 'err');
+          toast('공유 창을 열지 못했습니다. [📥 전체 다운로드]로 받아 주세요.', 'err');
         }
       });
       return;
     }
     closeShareReadySheet();
-    toast('공유할 사진이 없습니다. [📥 사진 전체 다운로드]로 받아 주세요.', 'err');
+    toast('공유할 사진이 없습니다. [📥 전체 다운로드]로 받아 주세요.', 'err');
   }
 
   // 전체 공유 — 미리 받아 둔 사진이 있으면 **기다리지 않고** 바로, 없으면 받은 뒤 넘긴다
@@ -10015,7 +10090,7 @@
     var total = list.length;
     if (!total) return Promise.resolve({ shared: 0, total: 0 });
     if (!canSharePhotoFiles()) {
-      toast('이 브라우저는 사진 공유를 지원하지 않습니다. [📥 사진 전체 다운로드]를 이용해 주세요.', 'err');
+      toast('이 브라우저는 사진 공유를 지원하지 않습니다. [📥 전체 다운로드]를 이용해 주세요.', 'err');
       return Promise.resolve({ shared: 0, total: total, unsupported: true });
     }
     closeShareReadySheet();
@@ -10031,14 +10106,14 @@
       var files = (ready && ready.files) || [];
       var failed = ((ready && ready.failed) || []).length;
       if (!files.length) {
-        toast('사진을 미리 받지 못했습니다. [📥 사진 전체 다운로드]로 받아 주세요.', 'err');
+        toast('사진을 미리 받지 못했습니다. [📥 전체 다운로드]로 받아 주세요.', 'err');
         return { shared: 0, total: total, failed: failed };
       }
       return launchSharePlan(files, failed, total);
     }, function () {
       // 준비 중 예상치 못한 오류 — 진행 표시가 남지 않게 하고 저장 버튼을 안내한다
       hideLoading();
-      toast('사진을 준비하지 못했습니다. [📥 사진 전체 다운로드]로 받아 주세요.', 'err');
+      toast('사진을 준비하지 못했습니다. [📥 전체 다운로드]로 받아 주세요.', 'err');
       return { shared: 0, total: total, failed: total };
     });
   }
@@ -10062,11 +10137,13 @@
     $('dlSub').textContent = '사진 ' + n + '장입니다. 지금 보는 사진만 받을지, 이 작업의 사진을 모두 받을지 고르세요.' +
       (n > 1
         ? (canPickSaveFolder()
-          ? ' 전체는 사진 ' + n + '장을 한꺼번에 저장합니다. PC에서는 저장할 폴더를 한 번 골라 그 폴더에 바로 저장합니다.'
-          : ' 전체는 사진 ' + n + '장을 미리 받아 두고 저장 창에서 한꺼번에 저장합니다. (공유 창 → [내 파일]·[갤러리])')
+          ? ' 전체는 사진 ' + n + '장을 바로 내려받습니다. 폴더를 골라 저장하려면 [📁 폴더 선택 저장]을 누르세요.'
+          : ' 전체는 사진 ' + n + '장을 미리 받아 두고 한꺼번에 저장합니다.')
         : '');
     $('dlOne').textContent = '이 사진 1장만 받기 (' + (lb.index + 1) + '/' + n + ')  →  ' + downloadFileName(lb.meta, lb.index);
-    $('dlAll').textContent = '전체 ' + n + '장 저장';
+    $('dlAll').textContent = '📥 전체 ' + n + '장 바로 다운로드';
+    $('dlFolderAll').textContent = '📁 폴더 선택 저장 (' + n + '장)';
+    $('dlFolderAll').hidden = !canPickSaveFolder();
     $('dlShareAll').textContent = '📲 전체 ' + n + '장 공유';
     $('dlChooser').hidden = false;
   }
@@ -10097,7 +10174,7 @@
     toast('사진 1장 내려받기를 시작했습니다.', 'ok', TOAST_MS_SHORT);
   }
 
-  // 전체 — 폴더를 고를 수 있는 PC면 그 폴더에, 아니면 한 장씩 차례로 저장한다
+  // 전체 — v71: 폴더 선택 창 없이 바로 일괄 저장 (폴더를 고르려면 [📁 폴더 선택 저장])
   function downloadLightboxAll() {
     var lb = state.lightbox;
     if (!lb) return;
@@ -10106,11 +10183,20 @@
     savePhotosToDevice(lb.photos, lb.meta || {});
   }
 
+  // 📁 v71 — 라이트박스에서도 저장할 폴더를 골라 그 폴더에 바로 저장
+  function downloadLightboxFolderAll() {
+    var lb = state.lightbox;
+    if (!lb) return;
+    if (!(lb.photos || []).length) return;
+    closeDlChooser();
+    savePhotosToFolder(lb.photos, lb.meta || {});
+  }
+
   /* ----------------------------------------------------------------
    * 8-2. 📥 작업완료 상세창 사진 내려받기 (v54 · 2026-11-30 지시 · v62)
    *   \"작업완료창에 사진다운로드 항목 바로만들어줘\"
-   *   · 제목 옆 [📥 사진 전체 다운로드 (N장)] — PC는 저장 폴더를 골라 그 폴더에,
-   *     폰은 미리 받아 둔 사진을 작은 창에서 한꺼번에(공유 시트/일괄 다운로드) 저장한다(v65).
+   *   · 제목 옆 버튼 셋 (v71) — [📥 전체 다운로드 (N장)] 바로 저장 · [📁 폴더 저장 (N장)] 고른 폴더에 저장 ·
+   *     [📲 사진 공유 (N장)] 미리 받아 곧바로 공유 시트.
    *   · 사진마다 [⬇ 저장] — 그 한 장만 {날짜}_{지점}_{번호}.jpg 로 받는다.
    * -------------------------------------------------------------- */
 
@@ -10122,10 +10208,11 @@
     return base.slice(0, 80) || '작업사진';
   }
 
-  // 제목 옆 [📥 사진 전체 다운로드 (N장)]
+  // 제목 옆 [📥 전체 다운로드 (N장)] — v71: 폴더 선택 창 없이 바로 일괄 저장한다
   function recordPhotoZipBtnEl(record, photos) {
-    var btn = el('button', 'rec-dl-all do-photo-zip', '📥 사진 전체 다운로드 (' + photos.length + '장)');
+    var btn = el('button', 'rec-dl-all do-photo-zip', '📥 전체 다운로드 (' + photos.length + '장)');
     btn.setAttribute('type', 'button');
+    btn.setAttribute('aria-label', '사진 ' + photos.length + '장 바로 다운로드');
     btn.addEventListener('click', function (ev) {
       if (ev && ev.stopPropagation) ev.stopPropagation();
       downloadRecordPhotos(record, photos, btn);
@@ -10133,13 +10220,29 @@
     return btn;
   }
 
-  // 📲 v69 — 제목 옆 두 버튼을 한 줄에: [📥 사진 전체 다운로드 (N장)] [📲 사진 공유 (N장)]
-  //   "하나는 그냥저장 하나는 공유" / "버튼 두개" (2026-12-02)
+  // 📁 v71 — 제목 옆 세 버튼을 한 줄에 (폰 390px 에서는 알약으로 접힌다)
+  //   [📥 전체 다운로드 (N장)] [📁 폴더 저장 (N장)] [📲 사진 공유 (N장)]
+  //   "기존 바로 받는것도있고 / 폴더 지정하게" (2026-12-02)
+  //   · 폴더 저장 버튼은 showDirectoryPicker 가 있는 브라우저(안드로이드 크롬·PC 크롬)에서만 보인다.
   function recordPhotoActionEls(record, photos) {
     var wrap = el('div', 'rec-dl-btns');
     wrap.appendChild(recordPhotoZipBtnEl(record, photos));
+    wrap.appendChild(recordPhotoFolderBtnEl(record, photos));
     wrap.appendChild(recordPhotoShareBtnEl(record, photos));
     return wrap;
+  }
+
+  // [📁 폴더 저장 (N장)] — 누르면 폴더 선택 창(startIn:'downloads')이 열리고 그 폴더에 바로 저장
+  function recordPhotoFolderBtnEl(record, photos) {
+    var btn = el('button', 'rec-folder-all do-photo-folder', '📁 폴더 저장 (' + photos.length + '장)');
+    btn.setAttribute('type', 'button');
+    btn.setAttribute('aria-label', '사진 ' + photos.length + '장을 고른 폴더에 저장');
+    btn.hidden = !canPickSaveFolder();   // 폴더 고르기를 못 하는 브라우저에서는 숨긴다
+    btn.addEventListener('click', function (ev) {
+      if (ev && ev.stopPropagation) ev.stopPropagation();
+      downloadRecordPhotosToFolder(record, photos, btn);
+    });
+    return btn;
   }
 
   // [📲 사진 공유 (N장)] — 누르면 미리 받은 뒤 중간 창 없이 곧바로 공유 시트
@@ -10159,7 +10262,7 @@
     if (!list.length) return;
     var label = '📲 사진 공유 (' + list.length + '장)';
     if (!canSharePhotoFiles()) {
-      toast('이 브라우저는 사진 공유를 지원하지 않습니다. [📥 사진 전체 다운로드]를 이용해 주세요.', 'err');
+      toast('이 브라우저는 사진 공유를 지원하지 않습니다. [📥 전체 다운로드]를 이용해 주세요.', 'err');
       return;
     }
     var meta = recordShareMeta(record);
@@ -10176,12 +10279,20 @@
     sharePhotosToDevice(list, meta).then(restore, restore);
   }
 
-  // 전체 — PC는 고른 폴더에 바로 쓰고, 모바일은 한 장씩 개별 파일로 내려받는다
+  // 전체 — v71: [📥 전체 다운로드]는 폴더 묻지 않고 바로 일괄 저장, [📁 폴더 저장]은 고른 폴더에 바로 저장
   //   (버튼 글자에 진행 상태를 보여 준다)
   function downloadRecordPhotos(record, photos, btn) {
+    runPhotoSave(record, photos, btn, '📥 전체 다운로드 (', savePhotosToDevice);
+  }
+
+  function downloadRecordPhotosToFolder(record, photos, btn) {
+    runPhotoSave(record, photos, btn, '📁 폴더 저장 (', savePhotosToFolder);
+  }
+
+  function runPhotoSave(record, photos, btn, labelHead, runner) {
     var list = photos || [];
     if (!list.length) return;
-    var label = '📥 사진 전체 다운로드 (' + list.length + '장)';
+    var label = labelHead + list.length + '장)';
     var meta = recordShareMeta(record);   // v70 — id 까지 넣어야 미리 받아 둔 사진을 그대로 쓴다
     var startedAt = Date.now();
     var timer = null;
@@ -10197,7 +10308,7 @@
       if (/저장 중/.test(btn.textContent || '')) return;
       btn.textContent = '⏳ 준비 중… (' + sec + '초)';
     }, 1000);
-    savePhotosToDevice(list, meta, function () {
+    runner(list, meta, function () {
       // 폴더 저장·개별 다운로드·취소 어느 쪽이 끝나도 버튼은 원래대로 돌려놓는다
       restore();
     });
