@@ -9777,7 +9777,14 @@
     if (failed.length) {
       msg += ' ' + failed.length + '장은 미리 받지 못해 사진마다 [⬇ 저장]으로 받아 주세요.';
     }
-    toast(msg, failed.length ? 'err' : 'ok', failed.length ? undefined : TOAST_MS_SHORT);
+    // 🔟 v71 실측 — 크롬은 한 사이트가 자동으로 내려받는 파일을 10장까지만 허용한다(11장째부터 조용히 막힘).
+    //   10장이 넘으면 바로 다운로드는 일부만 떨어지므로, 다음에 무엇을 하면 되는지 알려 주는 안내는 길게 둔다.
+    var overLimit = (list.length > 10);
+    if (overLimit) {
+      msg += ' 크롬은 한 번에 10장까지만 자동 저장하니, ' + list.length + '장을 모두 받으려면 [📁 폴더 저장]을 눌러 주세요.';
+    }
+    toast(msg, (failed.length || overLimit) ? 'err' : 'ok',
+      (failed.length || overLimit) ? undefined : TOAST_MS_SHORT);
     return done(result);
   }
 
