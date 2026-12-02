@@ -513,6 +513,15 @@
   /* 👥 직원 관리 창 */
   #staffModal{position:fixed; inset:0; background:rgba(16,24,40,.5); z-index:115; display:flex; align-items:flex-end; justify-content:center;}
   #staffModal[hidden]{display:none;}
+  /* 💾 최고관리자 전용 — DB 백업·복원 창 (v72) */
+  #dbModal{position:fixed; inset:0; background:rgba(16,24,40,.5); z-index:118; display:flex; align-items:flex-end; justify-content:center;}
+  #dbModal[hidden]{display:none;}
+  .db-now{margin:10px 0 4px; padding:10px 12px; border-radius:10px; background:#f8faff; border:1px solid #c7d7fe; color:#1d4ed8; font-size:12.5px; font-weight:700; line-height:1.5; white-space:pre-line;}
+  .db-actions{display:flex; flex-direction:column; gap:8px; margin-top:10px;}
+  .db-actions .dl-btn{margin-top:0;}
+  .db-progress{margin-top:10px; padding:11px 12px; border-radius:10px; background:#f2f4f7; border:1px solid var(--line); font-size:12.5px; line-height:1.6; color:#344054; white-space:pre-line;}
+  .db-progress.bad{background:#fef3f2; border-color:#fecdca; color:#b42318;}
+  .db-progress.good{background:#ecfdf3; border-color:#a6f4c5; color:#067647;}
   .staff-add{display:grid; grid-template-columns:1fr 1.4fr 1fr; gap:6px; align-items:end;}
   .staff-add .label{font-size:11px; margin-bottom:4px;}
   .staff-add input,.staff-add select{
@@ -541,7 +550,7 @@
   }
   .staff-row .act button.danger{color:#b42318; border-color:#fecdca; background:#fef3f2;}
   .staff-empty{padding:14px 2px; font-size:12.5px; color:var(--muted); text-align:center;}
-  @media (min-width:640px){ #staffModal{align-items:center; padding:20px;} }
+  @media (min-width:640px){ #staffModal{align-items:center; padding:20px;} #dbModal{align-items:center; padding:20px;} }
 
   /* toast */
   #toast{
@@ -640,7 +649,7 @@
     .cal-cell{min-height:112px; padding:6px 5px;}
     .cal-num{font-size:13px;}
     .cal-badge{font-size:10px; padding:2px 4px;}
-    #schedModal,#workModal,#editModal,#printModal,#branchModal,#driveModal,#recordModal,#staffModal{align-items:center; padding:20px;}
+    #schedModal,#workModal,#editModal,#printModal,#branchModal,#driveModal,#recordModal,#staffModal,#dbModal{align-items:center; padding:20px;}
     .modal-card{border-radius:18px;}
   }
 
@@ -822,6 +831,7 @@
     #printModal .modal-card,
     #branchModal .modal-card,
     #staffModal .modal-card,
+    #dbModal .modal-card,
     #recordModal .modal-card{max-width:1080px;}
     #editModal .modal-card{display:grid; grid-template-columns:1fr 1fr; column-gap:18px; align-items:start;}
     #editModal .modal-card > .modal-head,
@@ -835,7 +845,7 @@
   }
   @media print{
     .app, #loginScreen, #toast, #upBar, #loading, #lightbox,
-    #schedModal, #workModal, #editModal, #staffModal, #printModal, #branchModal, #driveModal, #recordModal{display:none !important;}
+    #schedModal, #workModal, #editModal, #staffModal, #printModal, #branchModal, #driveModal, #recordModal, #dbModal{display:none !important;}
     #screenPrint{position:static !important; background:#fff !important; overflow:visible !important;}
     .sp-bar{display:none !important;}
     .sp-paper{width:auto; margin:0; padding:0; box-shadow:none; border-radius:0;}
@@ -905,6 +915,10 @@
     .modal-card{background:#181b21;}
     .modal-close{background:#232833; color:#e4e7ec;}
     .dl-card{background:#181b21;}
+    .db-now{background:#141a26; border-color:#2b4270; color:#93b4ff;}
+    .db-progress{background:#181b21; border-color:#2a2f3a; color:#e4e7ec;}
+    .db-progress.bad{background:#2a1a1a; border-color:#7a271a; color:#fda29b;}
+    .db-progress.good{background:#17341f; border-color:#2d6a3f; color:#86efac;}
     .dl-card h3{color:#f2f4f7;}
     .dl-btn{background:#232833; color:#e4e7ec; border-color:#2a2f3a;}
     .dl-btn.primary{background:var(--brand); color:#fff; border-color:var(--brand);}
@@ -947,8 +961,9 @@
     <div class="who-bar" id="whoBar" hidden>
       <span class="who-name" id="whoName"></span>
       <span class="role-pill" id="whoRole"></span>
-      <!-- 👥 직원 관리는 최고관리자만 (2026-11-28 지시) -->
+      <!-- 👥 직원 관리 · 💾 DB 백업·복원은 최고관리자만 (2026-11-28 · 2026-12-02 지시) -->
       <button type="button" class="btn-mini staff super-only" id="staffManageBtn">👥 직원 관리</button>
+      <button type="button" class="btn-mini staff super-only" id="dbBackupBtn">💾 DB 백업·복원</button>
       <button type="button" class="btn-mini staff admin-only" id="topBranchManageBtn">🏷️ 지점 관리</button>
       <button type="button" class="btn-mini" id="logoutBtn">로그아웃</button>
     </div>
@@ -1396,6 +1411,37 @@
   </div>
 </div>
 
+<div id="dbModal" hidden>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="dbTitle">
+    <div class="modal-head">
+      <h2 id="dbTitle">💾 DB 백업 · 복원</h2>
+      <button type="button" class="modal-close" id="dbClose" aria-label="닫기">✕</button>
+    </div>
+    <div class="edit-meta">
+      나스에 있는 <b>모든 자료</b>(업무일지·작업사진 기록 · 작업일정 · 매장 요청 · 영수증 장부 · 지점 · 직원)가
+      <code>jbg_apps.db</code> <b>파일 하나</b>에 들어 있습니다. 이 파일 하나를 내려받아 두면,
+      문제가 생겼을 때 그 파일로 <b>그대로 되돌릴 수 있습니다</b>.<br>
+      단, 사진 <b>파일 자체</b>는 DB 밖(나스 사진 폴더)에 따로 있어 이 백업에 들어가지 않습니다.
+      <b>최고관리자만</b> 쓸 수 있습니다.
+    </div>
+    <div class="db-now" id="dbNow">지금 자료를 확인하는 중…</div>
+    <div class="db-actions">
+      <button type="button" class="dl-btn primary" id="dbBackupRun">📥 지금 DB 백업 내려받기</button>
+      <label class="dl-btn folder" id="dbRestorePickLabel">
+        <span id="dbRestorePickText">🔄 백업 파일(.db) 불러와서 복원</span>
+        <input type="file" id="dbRestoreInput" accept=".db,application/x-sqlite3,application/octet-stream" hidden>
+      </label>
+    </div>
+    <div class="db-progress" id="dbProgress" hidden></div>
+    <div class="hint" style="margin-top:10px">
+      복원하면 <b>지금 DB를 백업 파일로 덮어씁니다</b>. 덮어쓰기 직전 DB는 나스에
+      <code>jbg_apps_before_restore_날짜_시각.db</code> 로 <b>안전하게 복사</b>해 두고,
+      백업 파일을 먼저 검사(손상·다른 파일·표가 빠진 파일은 거부)한 뒤에만 복원합니다.
+      복원을 마치면 화면을 새로 고칩니다.
+    </div>
+  </div>
+</div>
+
 <div id="printModal" hidden>
   <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="printTitle">
     <div class="modal-head">
@@ -1574,7 +1620,7 @@
   var IS_REMOTE = !IS_GAS && !IS_PREVIEW && !!APPS_SCRIPT_URL;
   var REMOTE_TIMEOUT = 90000;          // 조회 응답 대기 (ms)
   var REMOTE_UPLOAD_TIMEOUT = 240000;  // 사진 등록·워드 출력 대기 (ms)
-  var APP_VERSION = 'v71';  // 화면 버전 — 배포할 때마다 올린다 (v63: 사진 2400×1800·품질 0.88 · v64: 다중 기기 로그인 — 통신 오류로 로그인이 풀리지 않게 · v65: 폰 사진 전체 다운로드 — 미리 받아 한꺼번에 저장 · v66: 폰에서는 저장 폴더 고르기를 건너뛰고 바로 폰 저장 창으로 · v67: PC 폴더 저장과 폰 준비 모두 상한 32장까지 전부 동시(대기 없음) · v68: 폰도 중간 선택 창 없이 받은 즉시 바로 일괄 저장 · v69: 상세창에 [📥 전체 저장] 옆 [📲 사진 공유] 버튼 두 개 — 누르면 미리 받아 곧바로 공유 시트 · v70: 상세창을 열 때 사진을 조용히 미리 받아 두어 [📲 사진 공유]가 중간 창 없이 곧바로 열리고, 10장이 넘으면 10장씩 나눠 앞 묶음부터 바로 공유 → 남은 장은 [📲 남은 N장 이어서 공유] 버튼 하나로 · v71: 버튼 세 개 — [📥 전체 다운로드]는 폴더 창 없이 바로 저장, [📁 폴더 저장]은 안드로이드 크롬(앱 포함)·PC 크롬에서 startIn:'downloads'로 폴더를 골라 32장 동시 저장, [📲 사진 공유]는 v70 그대로)
+  var APP_VERSION = 'v72';  // 화면 버전 — 배포할 때마다 올린다 (v63: 사진 2400×1800·품질 0.88 · v64: 다중 기기 로그인 — 통신 오류로 로그인이 풀리지 않게 · v65: 폰 사진 전체 다운로드 — 미리 받아 한꺼번에 저장 · v66: 폰에서는 저장 폴더 고르기를 건너뛰고 바로 폰 저장 창으로 · v67: PC 폴더 저장과 폰 준비 모두 상한 32장까지 전부 동시(대기 없음) · v68: 폰도 중간 선택 창 없이 받은 즉시 바로 일괄 저장 · v69: 상세창에 [📥 전체 저장] 옆 [📲 사진 공유] 버튼 두 개 — 누르면 미리 받아 곧바로 공유 시트 · v70: 상세창을 열 때 사진을 조용히 미리 받아 두어 [📲 사진 공유]가 중간 창 없이 곧바로 열리고, 10장이 넘으면 10장씩 나눠 앞 묶음부터 바로 공유 → 남은 장은 [📲 남은 N장 이어서 공유] 버튼 하나로 · v71: 버튼 세 개 — [📥 전체 다운로드]는 폴더 창 없이 바로 저장, [📁 폴더 저장]은 안드로이드 크롬(앱 포함)·PC 크롬에서 startIn:'downloads'로 폴더를 골라 32장 동시 저장, [📲 사진 공유]는 v70 그대로 · v72: 최고관리자 전용 [💾 DB 백업·복원] — 나스 DB 전체를 .db 파일로 내려받고, 그 파일로 되돌리기(무결성 검사 통과 때만 · 직전 DB 는 나스에 안전 복사본))
   // 사진 장수 제한 없음 (2026-11-27 지시: "제한은 없애") — 파일 한 장 크기만 본다
   var MAX_FILE_MB = 25;
   var PHOTO_W = 2400;       // 저장할 사진 가로(픽셀) — v63(2026-12-02): NAS 로 옮겨 여유가 생겨 800×600 → 2400×1800
@@ -2182,6 +2228,22 @@
       if (IS_REMOTE) return remoteGet({ action: 'branches', token: authToken() });
       return Promise.resolve({ ok: true, branches: mockBranchNames() });
     },
+    // 💾 v72 — DB 백업·복원 (🔒 최고관리자 전용 · 나스 서버에만 있음)
+    dbInfo: function () {
+      if (IS_GAS) return Promise.resolve({ ok: false, error: '나스 서버에서만 쓸 수 있습니다.' });
+      if (IS_REMOTE) return remoteGet({ action: 'dbinfo', token: authToken() });
+      return mockDbInfo();
+    },
+    dbBackup: function () {
+      if (IS_GAS) return Promise.resolve({ ok: false, error: '나스 서버에서만 쓸 수 있습니다.' });
+      if (IS_REMOTE) return remotePost({ action: 'dbbackup', token: authToken() }, REMOTE_UPLOAD_TIMEOUT);
+      return mockDbBackup();
+    },
+    dbRestore: function (payload) {
+      if (IS_GAS) return Promise.resolve({ ok: false, error: '나스 서버에서만 쓸 수 있습니다.' });
+      if (IS_REMOTE) return remotePost(withAction('dbrestore', withToken(payload || {})), REMOTE_UPLOAD_TIMEOUT);
+      return mockDbRestore(payload || {});
+    },
     // 작업사진 기록 삭제 (시트 행 + 드라이브 사진 파일)
     deleteRecord: function (id, expect) {
       if (IS_GAS) return gasCall('deleteWorkLog', id, withToken(expect), authToken());
@@ -2615,6 +2677,31 @@
   /* 📥 v54 — 미리보기에서는 서버가 없어 사진을 묶어 줄 수 없다 (화면에서는 한 장씩 저장으로 넘긴다) */
   function mockPhotoDownload(payload) {
     return { ok: false, error: '미리보기에서는 사진을 묶어 받을 수 없습니다. 사진을 하나씩 저장해 주세요.' };
+  }
+
+  /* 💾 v72 — DB 백업·복원은 나스 서버에만 있다. 미리보기에서는 안내만 띄운다.
+   *   시험에서는 window.__DB_INFO_FAKE__ / __DB_BACKUP_FAKE__ / __DB_RESTORE_FAKE__ 로 응답을 흉내 낸다. */
+  function mockDbFake(key) {
+    if (typeof window === 'undefined' || !window) return null;
+    return window[key] || null;
+  }
+  function mockDbInfo() {
+    var fake = mockDbFake('__DB_INFO_FAKE__');
+    if (fake) return Promise.resolve(fake);
+    return Promise.resolve({ ok: true, counts: { records: (store.get(LS.mock, []) || []).length,
+                                                 branches: (state.branches || []).length }, size: 0, backups: [] });
+  }
+  function mockDbBackup() {
+    var fake = mockDbFake('__DB_BACKUP_FAKE__');
+    if (fake) return Promise.resolve(fake);
+    return Promise.resolve({ ok: false, code: 'preview',
+                             error: '미리보기 모드에서는 나스 DB 백업을 할 수 없습니다. 실제 주소에서 해 주세요.' });
+  }
+  function mockDbRestore(payload) {
+    var fake = mockDbFake('__DB_RESTORE_FAKE__');
+    if (fake) return Promise.resolve(fake);
+    return Promise.resolve({ ok: false, code: 'preview',
+                             error: '미리보기 모드에서는 복원할 수 없습니다. 실제 주소에서 해 주세요.' });
   }
 
   function mockLedgerGroups(filters) {
@@ -4705,6 +4792,9 @@
     // 👥 직원 관리는 최고관리자만 (2026-11-28 지시) — 관리자·직원에게는 버튼 자체를 그리지 않는다
     var staffBtn = $('staffManageBtn');
     if (staffBtn) staffBtn.hidden = !isSuperAdmin();
+    // 💾 DB 백업·복원도 최고관리자만 (v72) — 관리자·직원에게는 버튼 자체를 그리지 않는다
+    var dbBtn = $('dbBackupBtn');
+    if (dbBtn) dbBtn.hidden = !isSuperAdmin();
     var superNodes = (typeof document.querySelectorAll === 'function') ? document.querySelectorAll('.super-only') : [];
     Array.prototype.forEach.call(superNodes || [], function (node) {
       node.hidden = !isSuperAdmin();
@@ -4728,6 +4818,168 @@
     if (!record) return false;
     if (isAdmin()) return true;
     return String(record.author || '').trim() === String(AUTH.name || '').trim();
+  }
+
+  /* ================================================================
+   * 3-1c. 💾 DB 백업 · 복원 (🔒 최고관리자 전용 — v72 · 2026-12-02)
+   *   "문제가 생길경우 어떻게 불러와? 최고관리자만 불러올수있게 버튼 만들어줄래?"
+   *   · [📥 지금 DB 백업 내려받기] — 나스 DB 전체를 jbg_apps_backup_날짜_시각.db 한 파일로 받는다.
+   *   · [🔄 백업 파일(.db) 불러와서 복원] — 고른 파일을 나스가 먼저 검사한다
+   *     (SQLite 인지 · 손상되지 않았는지 · 필요한 표가 있는지 · 자료가 비어 있지 않은지).
+   *      통과해야만 지금 DB를 덮어쓰고, 직전 DB는 나스에 jbg_apps_before_restore_*.db 로 남긴다.
+   *   · 관리자·직원에게는 버튼이 보이지 않고, 서버도 403 으로 막는다.
+   * ============================================================== */
+  var dbState = { busy: false };
+
+  function dbNum(n) {
+    var v = String(Math.round(Number(n) || 0));
+    return v.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  }
+
+  function dbFileSize(bytes) {
+    var n = Number(bytes) || 0;
+    if (n <= 0) return '0KB';
+    if (n >= 1024 * 1024) return (Math.round(n / (1024 * 1024) * 10) / 10) + 'MB';
+    return Math.round(n / 1024) + 'KB';
+  }
+
+  function dbCountsText(c) {
+    if (!c) return '';
+    var parts = [];
+    if (c.records != null) parts.push('업무일지 ' + dbNum(c.records) + '건');
+    if (c.receipts != null) parts.push('영수증 ' + dbNum(c.receipts) + '건');
+    if (c.workSchedules != null) parts.push('작업일정 ' + dbNum(c.workSchedules) + '건');
+    if (c.schedules != null) parts.push('매장 요청 ' + dbNum(c.schedules) + '건');
+    if (c.branches != null) parts.push('지점 ' + dbNum(c.branches) + '곳');
+    if (c.staff != null) parts.push('직원 ' + dbNum(c.staff) + '명');
+    return parts.join(' · ');
+  }
+
+  function dbSetProgress(text, kind) {
+    var box = $('dbProgress');
+    if (!box) return;
+    box.textContent = text || '';
+    box.className = 'db-progress' + (kind ? ' ' + kind : '');
+    box.hidden = !text;
+  }
+
+  function dbSetBusy(on, label) {
+    dbState.busy = !!on;
+    var b = $('dbBackupRun');
+    if (b) {
+      b.disabled = !!on;
+      b.textContent = (on && label) ? label : '📥 지금 DB 백업 내려받기';
+    }
+    var lab = $('dbRestorePickLabel');
+    if (lab) {
+      lab.className = 'dl-btn folder';
+      try {
+        lab.style.pointerEvents = on ? 'none' : '';
+        lab.style.opacity = on ? '0.55' : '';
+      } catch (e) {}
+    }
+  }
+
+  function openDbModal() {
+    // 🔒 최고관리자만 (서버도 dbbackup/dbrestore 를 403 으로 막는다)
+    if (!isSuperAdmin()) { toast('DB 백업·복원은 최고관리자만 쓸 수 있습니다.', 'err'); return; }
+    $('dbModal').hidden = false;
+    dbSetBusy(false);
+    dbSetProgress('', '');
+    $('dbNow').textContent = '지금 자료를 확인하는 중…';
+    try { if ($('dbRestoreInput')) $('dbRestoreInput').value = ''; } catch (e) {}
+    loadDbInfo();
+  }
+
+  function closeDbModal() {
+    $('dbModal').hidden = true;
+  }
+
+  function loadDbInfo() {
+    API.dbInfo().then(function (res) {
+      if (!res || res.ok === false) throw new Error((res && res.error) || '지금 자료를 확인하지 못했습니다.');
+      var lines = ['지금 나스 DB — ' + dbCountsText(res.counts)];
+      if (res.size) lines.push('파일 크기 ' + dbFileSize(res.size));
+      if (res.backups && res.backups.length) lines.push('최근 복원 전 안전 복사본: ' + res.backups[0]);
+      $('dbNow').textContent = lines.join('\n');
+    }).catch(function (err) {
+      $('dbNow').textContent = (err && err.message) || '지금 자료를 확인하지 못했습니다.';
+    });
+  }
+
+  function runDbBackup() {
+    if (!isSuperAdmin()) { toast('DB 백업은 최고관리자만 할 수 있습니다.', 'err'); return; }
+    if (dbState.busy) return;
+    dbSetBusy(true, '📥 백업 만드는 중…');
+    dbSetProgress('나스 DB 의 지금 상태를 그대로 담아 백업 파일을 만드는 중입니다…', '');
+    API.dbBackup().then(function (res) {
+      if (!res || res.ok === false) throw new Error((res && res.error) || '백업을 만들지 못했습니다.');
+      saveFile({ base64: res.base64, filename: res.filename, mimeType: res.mimeType || 'application/x-sqlite3' });
+      dbSetBusy(false);
+      dbSetProgress('✅ 백업 파일을 내려받았습니다: ' + res.filename + ' (' + dbFileSize(res.size) + ')\n'
+        + dbCountsText(res.counts) + '\n이 파일을 잘 보관해 두면 문제가 생겼을 때 그대로 되돌릴 수 있습니다.', 'good');
+      toast('DB 백업 파일을 내려받았습니다. (' + dbFileSize(res.size) + ')', 'ok');
+    }).catch(function (err) {
+      dbSetBusy(false);
+      dbSetProgress((err && err.message) || '백업을 만들지 못했습니다.', 'bad');
+      toast((err && err.message) || '백업을 만들지 못했습니다.', 'err');
+    });
+  }
+
+  // 복원을 마치면 화면을 새로 고친다 (시험 환경처럼 location 이 없으면 그냥 넘긴다)
+  function reloadAppSoon() {
+    setTimeout(function () {
+      try {
+        if (typeof window !== 'undefined' && window && window.location &&
+            typeof window.location.reload === 'function') {
+          window.location.reload();
+        }
+      } catch (e) {}
+    }, 1200);
+  }
+
+  function onDbRestoreFile(e) {
+    if (!isSuperAdmin()) { toast('DB 복원은 최고관리자만 할 수 있습니다.', 'err'); return; }
+    if (dbState.busy) return;
+    var input = $('dbRestoreInput');
+    var file = (e && e.target && e.target.files && e.target.files[0])
+      || (input && input.files && input.files[0]) || null;
+    if (!file) return;
+    var size = dbFileSize(file.size);
+    var ask = '현재 DB를 이 백업 파일로 덮어씁니다.\n\n'
+      + '파일: ' + (file.name || 'backup.db') + ' (' + size + ')\n\n'
+      + '직전 DB는 나스에 안전 복사본(jbg_apps_before_restore_...)으로 남습니다.\n'
+      + '지금 화면의 자료가 백업 시점으로 되돌아갑니다. 계속할까요?';
+    var yes = false;
+    try {
+      yes = (typeof window !== 'undefined' && window && typeof window.confirm === 'function')
+        ? !!window.confirm(ask) : false;
+    } catch (err) { yes = false; }
+    if (!yes) {
+      try { if (input) input.value = ''; } catch (err2) {}
+      dbSetProgress('복원을 취소했습니다. 나스 DB는 그대로입니다.', '');
+      return;
+    }
+    dbSetBusy(true, '📥 지금 DB 백업 내려받기');
+    dbSetProgress('백업 파일을 읽어 올리는 중입니다… (' + size + ')', '');
+    blobToBase64(file).then(function (b64) {
+      if (!b64) throw new Error('파일을 읽지 못했습니다. 다시 골라 주세요.');
+      dbSetProgress('🔎 백업 파일을 검사하고 복원하는 중입니다… (' + size + ')', '');
+      return API.dbRestore({ filename: file.name || 'backup.db', base64: b64 });
+    }).then(function (res) {
+      if (!res || res.ok === false) throw new Error((res && res.error) || '복원하지 못했습니다.');
+      dbSetBusy(false);
+      invalidateCalendarCache();
+      dbSetProgress('✅ 복원했습니다 — ' + dbCountsText(res.counts) + '\n'
+        + '직전 DB는 나스에 ' + (res.beforeCopy || '') + ' 로 남아 있습니다.\n화면을 새로 고칩니다…', 'good');
+      toast('백업 파일로 복원했습니다. 화면을 새로 고칩니다.', 'ok');
+      reloadAppSoon();
+    }).catch(function (err) {
+      dbSetBusy(false);
+      dbSetProgress((err && err.message) || '복원하지 못했습니다.', 'bad');
+      toast((err && err.message) || '복원하지 못했습니다.', 'err');
+      try { if (input) input.value = ''; } catch (err2) {}
+    });
   }
 
   /* ================================================================
@@ -5725,10 +5977,18 @@
     // 지점 드롭다운(v35)은 고르는 즉시 그 지점으로 조회한다 (예전 글자 입력칸의 Enter와 같음)
     $('filterBranch').addEventListener('change', function () { loadList(true); });
 
-    // 👥 직원 관리 / 로그아웃
+    // 👥 직원 관리 / 💾 DB 백업·복원 / 로그아웃
     $('logoutBtn').addEventListener('click', doLogout);
     $('staffManageBtn').addEventListener('click', openStaffModal);
     $('staffClose').addEventListener('click', closeStaffModal);
+    // 💾 v72 — DB 백업·복원 (최고관리자만)
+    $('dbBackupBtn').addEventListener('click', openDbModal);
+    $('dbClose').addEventListener('click', closeDbModal);
+    $('dbBackupRun').addEventListener('click', runDbBackup);
+    $('dbRestoreInput').addEventListener('change', onDbRestoreFile);
+    $('dbModal').addEventListener('click', function (e) {
+      if (e && e.target === $('dbModal')) closeDbModal();
+    });
     $('staffSave').addEventListener('click', saveStaffFromForm);
     $('staffModal').addEventListener('click', function (e) {
       if (e && e.target === $('staffModal')) closeStaffModal();
