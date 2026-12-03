@@ -427,6 +427,9 @@
   .record-actions .rec-del:hover{background:#fef3f2;}
   .record-actions .rec-edit{padding:7px 11px; border-radius:9px; font-size:12px; font-weight:700; background:#fff; border:1px solid #c7d7fe; color:var(--brand);}
   .record-actions .rec-edit:hover{background:var(--brand-soft);}
+  /* v74.2 — 완료된 업무일지 카드의 [📄 인쇄] (관리자 이상만 그린다) */
+  .record-actions .rec-print{padding:7px 11px; border-radius:9px; font-size:12px; font-weight:700; background:#fff; border:1px solid var(--line); color:#344054;}
+  .record-actions .rec-print:hover{background:#f2f4f7;}
 
   /* ================================================================
    * v73 (2026-12-03) — 📋 전체 내역 조회 '전체 상세' 펼침 (최고관리자 전용)
@@ -953,6 +956,7 @@
     .rec-actions button.danger{color:#fda29b; border-color:#7a271a;}
     .rec-actions button.edit{color:#93b4ff; border-color:#2b4270;}
     .record-actions .rec-edit{background:#181b21; color:#93b4ff; border-color:#2b4270;}
+    .record-actions .rec-print{background:#181b21; color:#e4e7ec; border-color:#3a4048;}
     .record-actions .rec-del{background:#181b21; color:#fda29b; border-color:#7a271a;}
     .record-actions .rec-del:hover{background:#2a1a1a;}
     .plan-link{background:#3b2a10; border-color:#4a3a12; color:#fcd34d;}
@@ -1666,7 +1670,7 @@
   var IS_REMOTE = !IS_GAS && !IS_PREVIEW && !!APPS_SCRIPT_URL;
   var REMOTE_TIMEOUT = 90000;          // 조회 응답 대기 (ms)
   var REMOTE_UPLOAD_TIMEOUT = 240000;  // 사진 등록·워드 출력 대기 (ms)
-  var APP_VERSION = 'v74';  // 화면 버전 — 배포할 때마다 올린다 (v63: 사진 2400×1800·품질 0.88 · v64: 다중 기기 로그인 — 통신 오류로 로그인이 풀리지 않게 · v65: 폰 사진 전체 다운로드 — 미리 받아 한꺼번에 저장 · v66: 폰에서는 저장 폴더 고르기를 건너뛰고 바로 폰 저장 창으로 · v67: PC 폴더 저장과 폰 준비 모두 상한 32장까지 전부 동시(대기 없음) · v68: 폰도 중간 선택 창 없이 받은 즉시 바로 일괄 저장 · v69: 상세창에 [📥 전체 저장] 옆 [📲 사진 공유] 버튼 두 개 — 누르면 미리 받아 곧바로 공유 시트 · v70: 상세창을 열 때 사진을 조용히 미리 받아 두어 [📲 사진 공유]가 중간 창 없이 곧바로 열리고, 10장이 넘으면 10장씩 나눠 앞 묶음부터 바로 공유 → 남은 장은 [📲 남은 N장 이어서 공유] 버튼 하나로 · v71: 버튼 세 개 — [📥 전체 다운로드]는 폴더 창 없이 바로 저장, [📁 폴더 저장]은 안드로이드 크롬(앱 포함)·PC 크롬에서 startIn:'downloads'로 폴더를 골라 32장 동시 저장, [📲 사진 공유]는 v70 그대로 · v72: 최고관리자 전용 [💾 DB 백업·복원] — 나스 DB 전체를 .db 파일로 내려받고, 그 파일로 되돌리기(무결성 검사 통과 때만 · 직전 DB 는 나스에 안전 복사본) · v73: 최고관리자만 [📋 전체 내역 조회]에서 [🔍 조회하기]를 누르면 전체 상세 워드출력물처럼 날짜·지점·작성자·작업내용·지출내역(영수증 장부)·소요자재·작업인원·작업소요시간·노무비와 작업사진을 한 줄 3장으로 접지 않고 바로 펼쳐 보여 줌 · v73.3: 그 사진을 한 줄 5장으로 더 작게 (누르면 크게 보기) · v74: 관리자 이상 [📄 인쇄] — 작업창(공사완료 업무일지+예정작업)과 예정작업 카드, 전체 내역 조회에서 매장 요청 인쇄처럼 A4 표 워드(사진 6×4cm)로 인쇄)
+  var APP_VERSION = 'v74.2';  // 화면 버전 — 배포할 때마다 올린다 (v63: 사진 2400×1800·품질 0.88 · v64: 다중 기기 로그인 — 통신 오류로 로그인이 풀리지 않게 · v65: 폰 사진 전체 다운로드 — 미리 받아 한꺼번에 저장 · v66: 폰에서는 저장 폴더 고르기를 건너뛰고 바로 폰 저장 창으로 · v67: PC 폴더 저장과 폰 준비 모두 상한 32장까지 전부 동시(대기 없음) · v68: 폰도 중간 선택 창 없이 받은 즉시 바로 일괄 저장 · v69: 상세창에 [📥 전체 저장] 옆 [📲 사진 공유] 버튼 두 개 — 누르면 미리 받아 곧바로 공유 시트 · v70: 상세창을 열 때 사진을 조용히 미리 받아 두어 [📲 사진 공유]가 중간 창 없이 곧바로 열리고, 10장이 넘으면 10장씩 나눠 앞 묶음부터 바로 공유 → 남은 장은 [📲 남은 N장 이어서 공유] 버튼 하나로 · v71: 버튼 세 개 — [📥 전체 다운로드]는 폴더 창 없이 바로 저장, [📁 폴더 저장]은 안드로이드 크롬(앱 포함)·PC 크롬에서 startIn:'downloads'로 폴더를 골라 32장 동시 저장, [📲 사진 공유]는 v70 그대로 · v72: 최고관리자 전용 [💾 DB 백업·복원] — 나스 DB 전체를 .db 파일로 내려받고, 그 파일로 되돌리기(무결성 검사 통과 때만 · 직전 DB 는 나스에 안전 복사본) · v73: 최고관리자만 [📋 전체 내역 조회]에서 [🔍 조회하기]를 누르면 전체 상세 워드출력물처럼 날짜·지점·작성자·작업내용·지출내역(영수증 장부)·소요자재·작업인원·작업소요시간·노무비와 작업사진을 한 줄 3장으로 접지 않고 바로 펼쳐 보여 줌 · v73.3: 그 사진을 한 줄 5장으로 더 작게 (누르면 크게 보기) · v74: 관리자 이상 [📄 인쇄] — 작업창(공사완료 업무일지+예정작업)과 예정작업 카드, 전체 내역 조회에서 매장 요청 인쇄처럼 A4 표 워드(사진 6×4cm)로 인쇄 · v74.2: 예정작업뿐 아니라 **완료된 업무일지 카드**(달력 아래 날짜 상세·전체 내역 조회)에도 관리자 이상 [📄 인쇄] — 그 업무일지 하나만 워드로)
   // 사진 장수 제한 없음 (2026-11-27 지시: "제한은 없애") — 파일 한 장 크기만 본다
   var MAX_FILE_MB = 25;
   var PHOTO_W = 2400;       // 저장할 사진 가로(픽셀) — v63(2026-12-02): NAS 로 옮겨 여유가 생겨 800×600 → 2400×1800
@@ -2180,7 +2184,7 @@
         filters = filters || {};
         return remoteGet({
           action: 'exportworkwindow', token: authToken(),
-          id: filters.id, date: filters.date,
+          id: filters.id, recordId: filters.recordId, date: filters.date,
           from: filters.from, to: filters.to, branch: filters.branch
         }, REMOTE_UPLOAD_TIMEOUT);
       }
@@ -3649,14 +3653,23 @@
     var from = String(filters.from || '').trim();
     var to = String(filters.to || '').trim();
     var wantId = String(filters.id || '').trim();
+    // 📄 v74.2 — 완료된 업무일지 카드 하나만 (filters.recordId)
+    var wantRec = String(filters.recordId || '').trim();
     if (/^\d{4}-\d{2}-\d{2}$/.test(one)) { from = one; to = one; }
-    if (wantId) { from = ''; to = ''; }
+    if (wantId || wantRec) { from = ''; to = ''; }
 
     var records = mockList({ from: from, to: to, branch: branch }).records.filter(function (r) {
+      if (wantRec) return String(r.id || '') === wantRec;
       return wantId ? false : true;
     });
+    if (wantRec && records.length) {
+      // 그 업무일지 한 건의 지점·날짜로 문서 제목·파일 이름을 맞춘다
+      branch = String(records[0].branch || '');
+      one = String(records[0].date || '');
+    }
     var plans = store.get(LS.workSchedules, []).filter(function (s) {
       if (!s || !s.date) return false;
+      if (wantRec) return false;
       if (wantId) return String(s.id || '') === wantId;
       if (from && s.date < from) return false;
       if (to && s.date > to) return false;
@@ -6766,6 +6779,7 @@
         })() +
         (thumbs ? '<div class="thumbs">' + thumbs + '</div>' : '') +
         '<div class="record-actions">' +
+          (isAdmin() ? '<button type="button" class="rec-print" data-record="' + ri + '" aria-label="이 공사완료 업무일지 하나만 인쇄">📄 인쇄</button>' : '') +
           (canEditRecord(r) ? '<button type="button" class="rec-edit" data-record="' + ri + '" aria-label="이 공사완료 업무일지 수정">✏️ 수정</button>' : '') +
           (isSuperAdmin() ? '<button type="button" class="rec-del" data-record="' + ri + '" aria-label="이 공사완료 업무일지 삭제">🗑️ 삭제</button>' : '') +
         '</div>' +
@@ -6789,6 +6803,12 @@
       btn.addEventListener('click', function () {
         var r = state.records[Number(btn.getAttribute('data-record'))];
         if (r) openEditModal(r);
+      });
+    });
+    body.querySelectorAll('.rec-print').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var r = state.records[Number(btn.getAttribute('data-record'))];
+        if (r) printOneWorkRecord(r);
       });
     });
   }
@@ -6881,6 +6901,7 @@
           lfPhotoGridHtml_(ri, photos)
         : '') +
       '<div class="record-actions">' +
+        (isAdmin() ? '<button type="button" class="rec-print" data-record="' + ri + '" aria-label="이 공사완료 업무일지 하나만 인쇄">📄 인쇄</button>' : '') +
         (canEditRecord(r) ? '<button type="button" class="rec-edit" data-record="' + ri + '" aria-label="이 공사완료 업무일지 수정">✏️ 수정</button>' : '') +
         (isSuperAdmin() ? '<button type="button" class="rec-del" data-record="' + ri + '" aria-label="이 공사완료 업무일지 삭제">🗑️ 삭제</button>' : '') +
       '</div>' +
@@ -6934,6 +6955,12 @@
         if (r) openLightbox(r, Number(btn.getAttribute('data-photo')));
       });
     });
+    body.querySelectorAll('.rec-print').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var r = state.records[Number(btn.getAttribute('data-record'))];
+        if (r) printOneWorkRecord(r);
+      });
+    });
     body.querySelectorAll('.rec-del').forEach(function (btn) {
       btn.addEventListener('click', function () {
         var r = state.records[Number(btn.getAttribute('data-record'))];
@@ -6957,6 +6984,8 @@
    *   · 예정작업 카드의 [📄 인쇄] — 그 예정작업 하나만
    *   · 전체 내역 조회의 [📄 인쇄] — 지금 기간·지점의 작업창을 한 문서로
    *   매장 요청 인쇄와 같은 흐름(서버가 워드 .docx 를 만들고 saveFile 로 내려받는다).
+   *   v74.2 — "예정말고 완료된거에도 인쇄가능하게" (2026-12-04)
+   *   · 완료된 업무일지 카드(달력 아래 날짜 상세 · 전체 내역 조회)의 [📄 인쇄] — 그 업무일지 하나만
    * -------------------------------------------------------------- */
   function printWorkWindow_(filters, title, sub, btn) {
     if (!isAdmin()) { toast('작업창 인쇄는 관리자만 할 수 있습니다.', 'err'); return; }
@@ -6993,6 +7022,15 @@
     printWorkWindow_({ id: plan.id },
       '예정작업 인쇄 준비 중…',
       (plan.branch || '지점 미지정') + ' · ' + koreanDate(plan.date) + ' 예정작업 하나를 담고 있어요');
+  }
+
+  /** 📄 완료된 업무일지 하나만 인쇄 — 그 카드 한 건만 워드로 (v74.2) */
+  function printOneWorkRecord(record) {
+    if (!isAdmin()) { toast('업무일지 인쇄는 관리자만 할 수 있습니다.', 'err'); return; }
+    if (!record || !record.id) { toast('인쇄할 업무일지를 찾지 못했습니다.', 'err'); return; }
+    printWorkWindow_({ recordId: record.id, date: record.date, branch: record.branch },
+      '업무일지 인쇄 준비 중…',
+      (record.branch || '지점 미지정') + ' · ' + koreanDate(record.date) + ' 업무일지 하나를 담고 있어요');
   }
 
   /** 📄 전체 내역 조회 — 지금 기간·지점의 작업창 인쇄 */
@@ -8560,6 +8598,18 @@
     }
 
     var actions = el('div', 'rec-actions');
+    // 📄 v74.2 — 관리자 이상은 이 업무일지 하나만 워드로 인쇄 ("예정말고 완료된거에도 인쇄가능하게")
+    if (isAdmin()) {
+      var recPrint = el('button', 'do-rec-print admin-only', '📄 인쇄');
+      recPrint.setAttribute('type', 'button');
+      recPrint.setAttribute('aria-label', '이 공사완료 업무일지 하나만 워드로 인쇄');
+      recPrint.setAttribute('title', '이 공사완료 업무일지 하나만 A4 표 워드(.docx)로 내려받습니다 (날짜·지점·작업내용·인원·시간·노무비·사진 6×4cm)');
+      recPrint.addEventListener('click', function (ev) {
+        if (ev && ev.stopPropagation) ev.stopPropagation();
+        printOneWorkRecord(record);
+      });
+      actions.appendChild(recPrint);
+    }
     if (canEditRecord(record)) {
       var editBtn = el('button', 'edit do-rec-edit', '✏️ 수정');
       editBtn.setAttribute('type', 'button');
