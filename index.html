@@ -419,6 +419,39 @@
   .record-actions .rec-del:hover{background:#fef3f2;}
   .record-actions .rec-edit{padding:7px 11px; border-radius:9px; font-size:12px; font-weight:700; background:#fff; border:1px solid #c7d7fe; color:var(--brand);}
   .record-actions .rec-edit:hover{background:var(--brand-soft);}
+
+  /* ================================================================
+   * v73 (2026-12-03) — 📋 전체 내역 조회 '전체 상세' 펼침 (최고관리자 전용)
+   *   부장님 지시: "전체조회에 조회하기 누르면 나만 전체상세 워드출력물처럼 바로 내용보이게"
+   *   날짜·지점명·작성자 → 작업내용 → 지출내역(영수증 장부) → 소요자재·작업인원·작업소요시간·노무비
+   *   → 작업사진 한 줄 3장 (누르면 원본 크게 보기). 접지 않고 처음부터 모두 펼쳐 보인다.
+   * ============================================================== */
+  /* 카드 틀은 기존 .record 를 그대로 쓰고(다른 화면·시험과 같은 class), 왼쪽 색 띠와 머리줄만 더한다 */
+  .record[data-lf-card]{border-left:3px solid var(--brand);}
+  .record[data-ledger-only]{border-left-color:#0f766e;}
+  .lf-head{padding-bottom:8px; border-bottom:1px solid #eef2f7;}
+  .lf-head .record-date{font-size:15px;}
+  .lf-row{display:flex; gap:8px; margin-top:8px; font-size:13.5px; color:#101828;}
+  .lf-row .k{flex:0 0 68px; font-size:12px; font-weight:800; color:#475467; padding-top:2px;}
+  .lf-row .v{flex:1 1 auto; min-width:0; white-space:pre-wrap; word-break:break-word; line-height:1.55;}
+  .lf-row .v b{font-weight:700;}
+  .lf-row .note{font-size:11.5px; font-weight:800; color:#0f766e; margin-left:4px;}
+  .lf-facts{display:grid; grid-template-columns:1fr 1fr; gap:6px 10px; margin-top:10px;}
+  .lf-fact{font-size:12.5px; color:#344054; background:#f8fafc; border:1px solid #eef2f7; border-radius:9px; padding:6px 9px; min-width:0;}
+  .lf-fact .k{display:block; font-size:10.5px; font-weight:800; color:#667085; margin-bottom:1px;}
+  .lf-fact .v{font-weight:700; color:#101828; white-space:pre-wrap; word-break:break-word;}
+  .lf-photos{display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:6px; margin-top:11px;}
+  .lf-photo{position:relative; padding:0; border-radius:9px; overflow:hidden; background:#eef1f5; aspect-ratio:4 / 3; display:block;}
+  .lf-photo img{width:100%; height:100%; object-fit:cover; display:block;}
+  .lf-photo:active{opacity:.85;}
+  .lf-photo-count{font-size:11px; font-weight:800; color:#667085; margin:9px 0 0;}
+  .lf-photo-count b{color:#101828;}
+  @media (min-width:640px){
+    .lf-photos{grid-template-columns:repeat(3, minmax(0, 200px)); justify-content:start;}
+    .lf-facts{grid-template-columns:repeat(4, minmax(0, 1fr));}
+  }
+  /* 지출내역 표 — 상세 보기 창(.rec-ledger)과 같은 모양, 칸이 좁으면 가로로 스크롤 */
+  .lf-card .rec-ledger{margin-top:2px;}
   .plan-link{
     display:flex; align-items:center; gap:8px; justify-content:space-between;
     background:#fffbeb; border:1px solid #fde68a; color:#92400e; border-radius:10px;
@@ -1621,7 +1654,7 @@
   var IS_REMOTE = !IS_GAS && !IS_PREVIEW && !!APPS_SCRIPT_URL;
   var REMOTE_TIMEOUT = 90000;          // 조회 응답 대기 (ms)
   var REMOTE_UPLOAD_TIMEOUT = 240000;  // 사진 등록·워드 출력 대기 (ms)
-  var APP_VERSION = 'v72';  // 화면 버전 — 배포할 때마다 올린다 (v63: 사진 2400×1800·품질 0.88 · v64: 다중 기기 로그인 — 통신 오류로 로그인이 풀리지 않게 · v65: 폰 사진 전체 다운로드 — 미리 받아 한꺼번에 저장 · v66: 폰에서는 저장 폴더 고르기를 건너뛰고 바로 폰 저장 창으로 · v67: PC 폴더 저장과 폰 준비 모두 상한 32장까지 전부 동시(대기 없음) · v68: 폰도 중간 선택 창 없이 받은 즉시 바로 일괄 저장 · v69: 상세창에 [📥 전체 저장] 옆 [📲 사진 공유] 버튼 두 개 — 누르면 미리 받아 곧바로 공유 시트 · v70: 상세창을 열 때 사진을 조용히 미리 받아 두어 [📲 사진 공유]가 중간 창 없이 곧바로 열리고, 10장이 넘으면 10장씩 나눠 앞 묶음부터 바로 공유 → 남은 장은 [📲 남은 N장 이어서 공유] 버튼 하나로 · v71: 버튼 세 개 — [📥 전체 다운로드]는 폴더 창 없이 바로 저장, [📁 폴더 저장]은 안드로이드 크롬(앱 포함)·PC 크롬에서 startIn:'downloads'로 폴더를 골라 32장 동시 저장, [📲 사진 공유]는 v70 그대로 · v72: 최고관리자 전용 [💾 DB 백업·복원] — 나스 DB 전체를 .db 파일로 내려받고, 그 파일로 되돌리기(무결성 검사 통과 때만 · 직전 DB 는 나스에 안전 복사본))
+  var APP_VERSION = 'v73';  // 화면 버전 — 배포할 때마다 올린다 (v63: 사진 2400×1800·품질 0.88 · v64: 다중 기기 로그인 — 통신 오류로 로그인이 풀리지 않게 · v65: 폰 사진 전체 다운로드 — 미리 받아 한꺼번에 저장 · v66: 폰에서는 저장 폴더 고르기를 건너뛰고 바로 폰 저장 창으로 · v67: PC 폴더 저장과 폰 준비 모두 상한 32장까지 전부 동시(대기 없음) · v68: 폰도 중간 선택 창 없이 받은 즉시 바로 일괄 저장 · v69: 상세창에 [📥 전체 저장] 옆 [📲 사진 공유] 버튼 두 개 — 누르면 미리 받아 곧바로 공유 시트 · v70: 상세창을 열 때 사진을 조용히 미리 받아 두어 [📲 사진 공유]가 중간 창 없이 곧바로 열리고, 10장이 넘으면 10장씩 나눠 앞 묶음부터 바로 공유 → 남은 장은 [📲 남은 N장 이어서 공유] 버튼 하나로 · v71: 버튼 세 개 — [📥 전체 다운로드]는 폴더 창 없이 바로 저장, [📁 폴더 저장]은 안드로이드 크롬(앱 포함)·PC 크롬에서 startIn:'downloads'로 폴더를 골라 32장 동시 저장, [📲 사진 공유]는 v70 그대로 · v72: 최고관리자 전용 [💾 DB 백업·복원] — 나스 DB 전체를 .db 파일로 내려받고, 그 파일로 되돌리기(무결성 검사 통과 때만 · 직전 DB 는 나스에 안전 복사본) · v73: 최고관리자만 [📋 전체 내역 조회]에서 [🔍 조회하기]를 누르면 전체 상세 워드출력물처럼 날짜·지점·작성자·작업내용·지출내역(영수증 장부)·소요자재·작업인원·작업소요시간·노무비와 작업사진을 한 줄 3장으로 접지 않고 바로 펼쳐 보여 줌)
   // 사진 장수 제한 없음 (2026-11-27 지시: "제한은 없애") — 파일 한 장 크기만 본다
   var MAX_FILE_MB = 25;
   var PHOTO_W = 2400;       // 저장할 사진 가로(픽셀) — v63(2026-12-02): NAS 로 옮겨 여유가 생겨 800×600 → 2400×1800
@@ -1651,6 +1684,8 @@
     listSearched: false,  // 🔍 조회하기를 눌러 내역을 불러왔는지 (누르기 전에는 사진을 보여 주지 않는다)
     // 🗓️ v59 — 전체 내역 조회 지점 드롭다운용. 'from|to' -> { names: [기간에 작업이 있는 지점] }
     listBranchCache: {},
+    // 🖥️ v73 — 최고관리자 전체 상세에 덧붙일 '지출만 있는 날'(영수증 장부) 묶음 [ {date, branch, rows, total} ]
+    listLedgerGroups: [],
     listBranchLoading: {},
     lightbox: { photos: [], index: 0, meta: '' },
     recordView: null,    // 📋 상세 보기 중인 기록 (v49)
@@ -6474,12 +6509,21 @@
     $('listCount').textContent = '불러오는 중…';
     state.loading = true;
 
-    API.list(filters).then(function (res) {
+    // 🖥️ v73 — 최고관리자는 영수증 장부(지출만 있는 날)도 **병렬로** 함께 받아,
+    //   기다리는 시간은 그대로 두고 목록과 한 번에 '전체 상세'를 그린다(장부가 실패해도 업무일지는 그대로).
+    var ledgerP = isSuperAdmin()
+      ? API.ledgerGroups({ from: filters.from, to: filters.to, branch: filters.branch })
+          .then(function (r) { return (r && r.groups) || []; }, function () { return []; })
+      : Promise.resolve([]);
+
+    Promise.all([API.list(filters), ledgerP]).then(function (both) {
+      var res = both[0];
       state.loading = false;
       if (!res || res.ok === false) throw new Error((res && res.error) || '목록을 불러오지 못했습니다.');
       state.records = res.records || [];
+      state.listLedgerGroups = isSuperAdmin() ? (both[1] || []) : [];
       state.listLoaded = true;
-      state.listDirty = false;
+      state.listDirty = false;   
       // 🗓️ v59 — 지점·작성자 없이 조회했으면 이 응답에서 바로 기간 지점 목록을 뽑는다(중복 호출 없음)
       if (!filters.branch && !filters.author) {
         setListPeriodBranches_(periodKey, state.records);
@@ -6505,11 +6549,20 @@
   function renderList() {
     var body = $('listBody');
     var records = state.records;
+    // 🖥️ v73 — 최고관리자는 지출만 있는 날(영수증 장부) 카드도 함께 그린다
+    var ledgerOnly = (isSuperAdmin() && state.listSearched) ? listLedgerOnlyGroups_(records) : [];
 
-    if (!records.length) {
+    if (!records.length && !ledgerOnly.length) {
       $('listCount').innerHTML = '총 <b>0</b>건';
       body.innerHTML = '<div class="empty"><span class="icon">📭</span>' +
         '조건에 맞는 등록 내역이 없습니다.<br>기간을 넓혀서 다시 조회해 보세요.</div>';
+      return;
+    }
+
+    // 🖥️ v73 — "전체조회에 조회하기 누르면 나만 전체상세 워드출력물처럼 바로 내용보이게" (2026-12-03 부장님)
+    //   최고관리자에게는 접힌 카드 대신 [📄 전체 상세 워드 출력]과 같은 모양으로 전부 펼쳐 보여 준다.
+    if (isSuperAdmin() && state.listSearched) {
+      renderListFullDetail_(records, ledgerOnly);
       return;
     }
 
@@ -6552,6 +6605,161 @@
         var r = state.records[Number(btn.getAttribute('data-record'))];
         var pi = Number(btn.getAttribute('data-photo'));
         openLightbox(r, pi);
+      });
+    });
+    body.querySelectorAll('.rec-del').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var r = state.records[Number(btn.getAttribute('data-record'))];
+        if (r) removeWorkRecord(r);
+      });
+    });
+    body.querySelectorAll('.rec-edit').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var r = state.records[Number(btn.getAttribute('data-record'))];
+        if (r) openEditModal(r);
+      });
+    });
+  }
+
+  /* ================================================================
+   * 7-0-1. 🖥️ v73 (2026-12-03) — 최고관리자 '전체 상세' 펼침
+   *   부장님 지시: "작업사진 전체조회에 조회하기 누르면 나만 전체상세 워드출력물처럼 바로 내용보이게"
+   *   차례는 [📄 전체 상세 워드 출력]과 같다 —
+   *     날짜·지점명·작성자 → 작업내용 → 지출내역(영수증 장부 표) →
+   *     소요자재 · 작업인원 · 작업소요시간 · 노무비 → 작업사진(한 줄 3장, 누르면 원래 크기)
+   *   접지 않고 조회 직후 전부 펼쳐지며, ✏️ 수정 · 🗑️ 삭제는 기존 그대로 둔다.
+   * ============================================================== */
+
+  /** 업무일지에 붙지 않은 '지출만 있는 날·매장' 영수증 묶음만 */
+  function listLedgerOnlyGroups_(records) {
+    var groups = state.listLedgerGroups || [];
+    if (!groups.length) return [];
+    var claimed = {};
+    (records || []).forEach(function (r) {
+      if (!r) return;
+      claimed[workLogMergeKey_(r)] = true;
+    });
+    return groups.filter(function (g) { return g && (g.rows || []).length && !claimed[workLogMergeKey_(g)]; });
+  }
+
+  /** 지출내역 표 — 상세 보기 창(.rec-ledger)과 같은 모양의 HTML */
+  function lfLedgerTableHtml_(rows) {
+    rows = rows || [];
+    if (!rows.length) return '';
+    var html = '<div class="rec-ledger"><table>' +
+      '<tr><th>상호</th><th>상품명</th><th>단위</th><th>수량</th><th>단가</th><th>합계</th></tr>';
+    rows.forEach(function (row) {
+      row = row || {};
+      var amount = ledgerAmount_(row);
+      var vendor = String(row.vendor || '');
+      html += '<tr>' +
+        '<td class="left vendor ' + vendorFitClass_(vendor) + '" title="' + esc(vendor) + '">' + esc(vendor) + '</td>' +
+        '<td class="left">' + esc(row.product || '') + '</td>' +
+        '<td>' + esc(row.unit || '') + '</td>' +
+        '<td class="num">' + esc(row.qty == null ? '' : row.qty) + '</td>' +
+        '<td class="num">' + esc(ledgerMoney_(row.price)) + '</td>' +
+        '<td class="num">' + (amount == null ? '' : esc(ledgerMoney_(amount))) + '</td></tr>';
+    });
+    var total = ledgerRowsTotal_(rows);
+    html += '<tr class="total"><td class="left" colspan="5">총합계</td><td class="num">' +
+      (total == null ? '–' : esc(ledgerMoney_(total)) + '원') + '</td></tr></table></div>';
+    return html;
+  }
+
+  /** 작업사진 — 한 줄 3장 격자, 누르면 openLightbox 로 원래 크게 */
+  function lfPhotoGridHtml_(ri, photos) {
+    photos = photos || [];
+    if (!photos.length) return '';
+    return '<div class="lf-photos">' + photos.map(function (p, pi) {
+      var label = '작업사진 ' + (pi + 1) + '번 크게 보기';
+      return '<button type="button" class="lf-photo" data-record="' + ri + '" data-photo="' + pi + '" aria-label="' + esc(label) + '">' +
+        '<img loading="lazy" decoding="async" src="' + esc(p.thumb) + '" alt="작업사진 ' + (pi + 1) + '" onerror="thumbFallback(this)">' +
+        '</button>';
+    }).join('') + '</div>';
+  }
+
+  /** 한 건 전체 상세 카드 */
+  function lfRecordHtml_(r, ri) {
+    var photos = (r && r.photos) || [];
+    var led = (r && r.ledgerRows) || [];
+    var ledTotal = ledgerRowsTotal_(led);
+    var facts = [['소요자재', r.materials], ['작업인원', r.workPeople],
+                 ['작업소요시간', r.workHours], ['노무비', r.laborCost]];
+    return '<article class="record" data-lf-card="1" data-record="' + ri + '">' +
+      '<div class="record-top lf-head">' +
+        '<span class="badge-branch">' + esc(r.branch || '지점 미지정') + '</span>' +
+        '<span class="record-date">' + esc(formatDateLabel(r.date)) + '</span>' +
+        (String(r.author || '').trim() ? '<span class="record-author">(작성: ' + esc(r.author) + ')</span>' : '') +
+        '<span class="record-time">' + esc(timeLabel(r.registeredAt)) + ' 등록</span>' +
+      '</div>' +
+      '<div class="lf-row"><span class="k">작업내용</span><span class="v">' +
+        (String(r.memo || '').trim() ? esc(r.memo) : '-') + '</span></div>' +
+      (led.length
+        ? '<div class="lf-row"><span class="k">지출내역</span><span class="v"><span class="note">영수증 장부 ' +
+          led.length + '건' + (ledTotal == null ? '' : ' · 총 ' + esc(ledgerMoney_(ledTotal)) + '원') + '</span>' +
+          lfLedgerTableHtml_(led) + '</span></div>'
+        : '') +
+      '<div class="lf-facts">' + facts.map(function (f) {
+        var v = String(f[1] == null ? '' : f[1]).trim();
+        return '<div class="lf-fact"><span class="k">' + esc(f[0]) + '</span>' +
+          '<span class="v">' + esc(v || '-') + '</span></div>';
+      }).join('') + '</div>' +
+      (photos.length
+        ? '<p class="lf-photo-count">작업사진 <b>' + photos.length + '</b>장 — 누르면 크게 봅니다</p>' +
+          lfPhotoGridHtml_(ri, photos)
+        : '') +
+      '<div class="record-actions">' +
+        (canEditRecord(r) ? '<button type="button" class="rec-edit" data-record="' + ri + '" aria-label="이 공사완료 업무일지 수정">✏️ 수정</button>' : '') +
+        (isSuperAdmin() ? '<button type="button" class="rec-del" data-record="' + ri + '" aria-label="이 공사완료 업무일지 삭제">🗑️ 삭제</button>' : '') +
+      '</div>' +
+    '</article>';
+  }
+
+  /** 지출만 있는 날·매장 카드 (업무일지 없음) */
+  function lfLedgerOnlyHtml_(g) {
+    g = g || {};
+    var rows = g.rows || [];
+    var total = ledgerRowsTotal_(rows);
+    return '<article class="record" data-lf-card="1" data-ledger-only="1">' +
+      '<div class="record-top lf-head">' +
+        '<span class="badge-branch">' + esc(g.branch || '지점 미지정') + '</span>' +
+        '<span class="record-date">' + esc(formatDateLabel(g.date)) + '</span>' +
+        '<span class="record-author">(영수증 지출 — 업무일지 없음)</span>' +
+      '</div>' +
+      (rows.length
+        ? '<div class="lf-row"><span class="k">지출내역</span><span class="v"><span class="note">영수증 장부 ' +
+          rows.length + '건' + (total == null ? '' : ' · 총 ' + esc(ledgerMoney_(total)) + '원') + '</span>' +
+          lfLedgerTableHtml_(rows) + '</span></div>'
+        : '') +
+    '</article>';
+  }
+
+  function renderListFullDetail_(records, ledgerOnly) {
+    var body = $('listBody');
+    records = records || [];
+    ledgerOnly = ledgerOnly || [];
+    var photoTotal = records.reduce(function (s, r) { return s + (r.photoCount || (r.photos || []).length); }, 0);
+    $('listCount').innerHTML = '총 <b>' + records.length + '</b>건 · 사진 <b>' + photoTotal + '</b>장' +
+      (ledgerOnly.length ? ' · 지출만 <b>' + ledgerOnly.length + '</b>건' : '');
+
+    // 최신 날짜부터 — 같은 날이면 업무일지 카드가 지출만 있는 카드보다 앞 (서버가 준 차례 그대로)
+    var items = [];
+    records.forEach(function (r, ri) {
+      items.push({ date: String((r && r.date) || ''), seq: items.length, html: lfRecordHtml_(r, ri) });
+    });
+    ledgerOnly.forEach(function (g) {
+      items.push({ date: String((g && g.date) || ''), seq: items.length, html: lfLedgerOnlyHtml_(g) });
+    });
+    items.sort(function (a, b) {
+      if (a.date === b.date) return a.seq - b.seq;
+      return a.date < b.date ? 1 : -1;
+    });
+    body.innerHTML = items.map(function (it) { return it.html; }).join('');
+
+    body.querySelectorAll('.lf-photo').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var r = state.records[Number(btn.getAttribute('data-record'))];
+        if (r) openLightbox(r, Number(btn.getAttribute('data-photo')));
       });
     });
     body.querySelectorAll('.rec-del').forEach(function (btn) {
