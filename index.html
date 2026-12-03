@@ -363,6 +363,14 @@
     flex:0 0 auto; padding:9px 12px; border-radius:11px; background:#b45309; color:#fff;
     font-weight:800; font-size:12.5px; box-shadow:0 4px 12px rgba(180,83,9,.22);
   }
+  /* v74 — 작업창(그 날 업무일지+예정작업) 인쇄 — 관리자 이상에게만 보인다 */
+  .btn-day-print{
+    flex:0 0 auto; padding:9px 12px; border-radius:11px; color:#fff; white-space:nowrap;
+    background:linear-gradient(135deg,#0f766e,#0d9488); font-weight:800; font-size:12.5px;
+    box-shadow:0 4px 12px rgba(13,148,136,.24); transition:filter .15s, transform .08s;
+  }
+  .btn-day-print:hover{filter:brightness(1.05);}
+  .btn-day-print:active{transform:translateY(1px);}
   .day-section-title{font-size:12.5px; font-weight:800; color:#475467; margin:14px 0 8px;}
   .day-section-title:first-child{margin-top:0;}
   .day-empty{font-size:12.5px; color:var(--muted); padding:4px 0 2px; line-height:1.55;}
@@ -1144,7 +1152,7 @@
             <div class="day-sub" id="daySub"></div>
           </div>
           <div class="day-head-actions">
-            <button type="button" class="btn-add-plan admin-only" id="dayPlanAddBtn">+ 이 날 예정작업</button>            <button type="button" class="btn-day-photo" id="dayPhotoBtn">📷 이 날 업무일지 등록</button>
+            <button type="button" class="btn-add-plan admin-only" id="dayPlanAddBtn">+ 이 날 예정작업</button>            <button type="button" class="btn-day-print admin-only" id="dayPrintBtn" title="이 날 작업창(공사완료 업무일지 + 예정작업)을 매장 요청 인쇄처럼 A4 표 워드(.docx)로 내려받습니다 (여백 10mm, 제목 20pt, 본문 10pt, 사진 6×4cm)">📄 인쇄</button>            <button type="button" class="btn-day-photo" id="dayPhotoBtn">📷 이 날 업무일지 등록</button>
           </div>
         </div>
         <div id="dayDetail"></div>
@@ -1217,6 +1225,7 @@
           <select class="cal-branch-pick" id="filterBranch" aria-label="지점명" title="지점을 고르면 그 지점 기록만 조회합니다">
             <option value="">전체 지점</option>
           </select>
+          <button type="button" class="btn-export admin-only" id="listPrintBtn" title="지금 조회 조건의 기간·지점 작업창(공사완료 업무일지 + 예정작업)을 매장 요청 인쇄처럼 A4 표 워드(.docx)로 내려받습니다">📄 인쇄</button>
           <button type="button" class="btn-export" id="exportBtn" title="지금 조회 조건의 날짜·작업내용·사진만 워드 파일로 내려받습니다 (여백 10mm, 사진 6×4cm, 한 줄에 세 장)">📄 출력(워드)</button>
           <button type="button" class="btn-export" id="exportFullBtn" title="지금 조회 조건의 지점·날짜·작업내용·작업인원·작업소요시간·소요자재·노무비와 사진까지 모두 담은 워드 파일을 내려받습니다">📄 전체 상세 워드 출력</button>
         </div>
@@ -1657,7 +1666,7 @@
   var IS_REMOTE = !IS_GAS && !IS_PREVIEW && !!APPS_SCRIPT_URL;
   var REMOTE_TIMEOUT = 90000;          // 조회 응답 대기 (ms)
   var REMOTE_UPLOAD_TIMEOUT = 240000;  // 사진 등록·워드 출력 대기 (ms)
-  var APP_VERSION = 'v73.3';  // 화면 버전 — 배포할 때마다 올린다 (v63: 사진 2400×1800·품질 0.88 · v64: 다중 기기 로그인 — 통신 오류로 로그인이 풀리지 않게 · v65: 폰 사진 전체 다운로드 — 미리 받아 한꺼번에 저장 · v66: 폰에서는 저장 폴더 고르기를 건너뛰고 바로 폰 저장 창으로 · v67: PC 폴더 저장과 폰 준비 모두 상한 32장까지 전부 동시(대기 없음) · v68: 폰도 중간 선택 창 없이 받은 즉시 바로 일괄 저장 · v69: 상세창에 [📥 전체 저장] 옆 [📲 사진 공유] 버튼 두 개 — 누르면 미리 받아 곧바로 공유 시트 · v70: 상세창을 열 때 사진을 조용히 미리 받아 두어 [📲 사진 공유]가 중간 창 없이 곧바로 열리고, 10장이 넘으면 10장씩 나눠 앞 묶음부터 바로 공유 → 남은 장은 [📲 남은 N장 이어서 공유] 버튼 하나로 · v71: 버튼 세 개 — [📥 전체 다운로드]는 폴더 창 없이 바로 저장, [📁 폴더 저장]은 안드로이드 크롬(앱 포함)·PC 크롬에서 startIn:'downloads'로 폴더를 골라 32장 동시 저장, [📲 사진 공유]는 v70 그대로 · v72: 최고관리자 전용 [💾 DB 백업·복원] — 나스 DB 전체를 .db 파일로 내려받고, 그 파일로 되돌리기(무결성 검사 통과 때만 · 직전 DB 는 나스에 안전 복사본) · v73: 최고관리자만 [📋 전체 내역 조회]에서 [🔍 조회하기]를 누르면 전체 상세 워드출력물처럼 날짜·지점·작성자·작업내용·지출내역(영수증 장부)·소요자재·작업인원·작업소요시간·노무비와 작업사진을 한 줄 3장으로 접지 않고 바로 펼쳐 보여 줌 · v73.3: 그 사진을 한 줄 5장으로 더 작게 (누르면 크게 보기))
+  var APP_VERSION = 'v74';  // 화면 버전 — 배포할 때마다 올린다 (v63: 사진 2400×1800·품질 0.88 · v64: 다중 기기 로그인 — 통신 오류로 로그인이 풀리지 않게 · v65: 폰 사진 전체 다운로드 — 미리 받아 한꺼번에 저장 · v66: 폰에서는 저장 폴더 고르기를 건너뛰고 바로 폰 저장 창으로 · v67: PC 폴더 저장과 폰 준비 모두 상한 32장까지 전부 동시(대기 없음) · v68: 폰도 중간 선택 창 없이 받은 즉시 바로 일괄 저장 · v69: 상세창에 [📥 전체 저장] 옆 [📲 사진 공유] 버튼 두 개 — 누르면 미리 받아 곧바로 공유 시트 · v70: 상세창을 열 때 사진을 조용히 미리 받아 두어 [📲 사진 공유]가 중간 창 없이 곧바로 열리고, 10장이 넘으면 10장씩 나눠 앞 묶음부터 바로 공유 → 남은 장은 [📲 남은 N장 이어서 공유] 버튼 하나로 · v71: 버튼 세 개 — [📥 전체 다운로드]는 폴더 창 없이 바로 저장, [📁 폴더 저장]은 안드로이드 크롬(앱 포함)·PC 크롬에서 startIn:'downloads'로 폴더를 골라 32장 동시 저장, [📲 사진 공유]는 v70 그대로 · v72: 최고관리자 전용 [💾 DB 백업·복원] — 나스 DB 전체를 .db 파일로 내려받고, 그 파일로 되돌리기(무결성 검사 통과 때만 · 직전 DB 는 나스에 안전 복사본) · v73: 최고관리자만 [📋 전체 내역 조회]에서 [🔍 조회하기]를 누르면 전체 상세 워드출력물처럼 날짜·지점·작성자·작업내용·지출내역(영수증 장부)·소요자재·작업인원·작업소요시간·노무비와 작업사진을 한 줄 3장으로 접지 않고 바로 펼쳐 보여 줌 · v73.3: 그 사진을 한 줄 5장으로 더 작게 (누르면 크게 보기) · v74: 관리자 이상 [📄 인쇄] — 작업창(공사완료 업무일지+예정작업)과 예정작업 카드, 전체 내역 조회에서 매장 요청 인쇄처럼 A4 표 워드(사진 6×4cm)로 인쇄)
   // 사진 장수 제한 없음 (2026-11-27 지시: "제한은 없애") — 파일 한 장 크기만 본다
   var MAX_FILE_MB = 25;
   var PHOTO_W = 2400;       // 저장할 사진 가로(픽셀) — v63(2026-12-02): NAS 로 옮겨 여유가 생겨 800×600 → 2400×1800
@@ -2163,6 +2172,19 @@
         }, REMOTE_UPLOAD_TIMEOUT);
       }
       return Promise.resolve(mockExportRequestDoc(filters));
+    },
+    // 📄 v74 — 작업창 인쇄(워드) — 공사완료 업무일지 + 예정작업을 매장 요청 인쇄처럼 표 + 사진으로
+    exportWorkWindow: function (filters) {
+      if (IS_GAS) return Promise.resolve({ ok: false, error: '나스 서버에서만 인쇄할 수 있습니다.' });
+      if (IS_REMOTE) {
+        filters = filters || {};
+        return remoteGet({
+          action: 'exportworkwindow', token: authToken(),
+          id: filters.id, date: filters.date,
+          from: filters.from, to: filters.to, branch: filters.branch
+        }, REMOTE_UPLOAD_TIMEOUT);
+      }
+      return Promise.resolve(mockExportWorkWindow(filters));
     },
     // 📝 매장 요청 상세 — 그 날·그 요청 하나의 사진 URL 까지
     getStoreRequests: function (filters) {
@@ -3618,6 +3640,148 @@
     };
   }
 
+  /* ---------- 미리보기/로컬용 작업창 인쇄(워드) — v74 ---------- */
+  // 그 날(또는 기간)의 공사완료 업무일지 + 예정작업을 매장 요청 인쇄처럼 표와 사진으로 묶는다.
+  function mockWorkWindowList(filters) {
+    filters = filters || {};
+    var branch = branchFilterValue(filters.branch);
+    var one = String(filters.date || '').trim();
+    var from = String(filters.from || '').trim();
+    var to = String(filters.to || '').trim();
+    var wantId = String(filters.id || '').trim();
+    if (/^\d{4}-\d{2}-\d{2}$/.test(one)) { from = one; to = one; }
+    if (wantId) { from = ''; to = ''; }
+
+    var records = mockList({ from: from, to: to, branch: branch }).records.filter(function (r) {
+      return wantId ? false : true;
+    });
+    var plans = store.get(LS.workSchedules, []).filter(function (s) {
+      if (!s || !s.date) return false;
+      if (wantId) return String(s.id || '') === wantId;
+      if (from && s.date < from) return false;
+      if (to && s.date > to) return false;
+      if (branch && String(s.branch || '').trim().indexOf(branch) === -1) return false;
+      return s.status !== '완료';
+    });
+    return { records: records, plans: plans, branch: branch, from: from, to: to, date: one };
+  }
+
+  function mockWorkWindowDocName(data, filters) {
+    filters = filters || {};
+    var branch = data.branch || '전체';
+    var period = '';
+    if (data.from || data.to) period = (data.from && data.to && data.from !== data.to) ? (data.from + '~' + data.to) : (data.from || data.to);
+    if (!period) {
+      var dates = (data.records || []).map(function (r) { return r.date; })
+        .concat((data.plans || []).map(function (p) { return p.date; })).sort();
+      period = dates.length ? dates[0] : todayStr();
+    }
+    return ('작업현황_' + branch + '_' + period).replace(/[\\\/:*?"<>|]/g, '') + '.doc';
+  }
+
+  // 작업창 인쇄 문서 — 제목 20pt · 본문 10pt · 여백 10mm · 사진 6×4cm (매장 요청 인쇄와 같은 모양)
+  function mockWorkWindowDocHtml(data) {
+    var branch = data.branch;
+    var showBranch = !branch;
+    var title = (branch || '전체') + ' 작업 현황';
+    var cellStyle = 'border:1px solid #b0b7c3; padding:2pt 3pt; font-size:10pt; vertical-align:middle;';
+
+    function table(headers, rows, aligns) {
+      var head = '<tr>' + headers.map(function (h) {
+        return '<th style="' + cellStyle + ' background:#e8eef9; font-weight:700; text-align:center;">' + esc(h) + '</th>';
+      }).join('') + '</tr>';
+      var body = rows.map(function (cells) {
+        return '<tr>' + cells.map(function (c, i) {
+          return '<td style="' + cellStyle + ' text-align:' + (aligns[i] || 'left') + ';">' + esc(c) + '</td>';
+        }).join('') + '</tr>';
+      }).join('');
+      return '<table>' + head + body + '</table>';
+    }
+
+    function photoBlock(label, task, photos) {
+      var imgs = (photos || []).map(function (p) {
+        return '<img decoding="async" src="' + esc(p.thumb || p.original || '') + '" alt="작업사진" ' +
+          'onerror="thumbFallback(this)" style="width:6cm;height:4cm;object-fit:contain;margin:0 1.5mm 1.5mm 0">';
+      }).join('');
+      return '<div style="margin:0 0 12pt 0">' +
+        '<p style="font-size:10pt; font-weight:700; margin:0 0 2pt 0">' + esc(label) + '</p>' +
+        '<p style="font-size:10pt; margin:0 0 4pt 0">' + esc(task || '-') + '</p>' +
+        '<p style="margin:0; font-size:0">' + (imgs || '<span style="font-size:10pt">(사진 없음)</span>') + '</p>' +
+      '</div>';
+    }
+
+    var html = '';
+    var records = data.records || [];
+    if (records.length) {
+      var heads = ['날짜'];
+      if (showBranch) heads.push('지점');
+      heads = heads.concat(['작업내용', '작업인원', '작업시간', '노무비']);
+      var aligns = ['center'];
+      if (showBranch) aligns.push('center');
+      aligns = aligns.concat(['left', 'center', 'center', 'center']);
+      var rows = records.map(function (r) {
+        var cells = [koreanDate(r.date)];
+        if (showBranch) cells.push(String(r.branch || '').trim() || '(지점 미지정)');
+        return cells.concat([singleLineMemo(r.memo) || '(작업내용 없음)', r.workPeople || '', r.workHours || '', r.laborCost || '']);
+      });
+      html += '<p style="font-size:10pt; font-weight:700; margin:12pt 0 4pt 0">공사완료 업무일지 ' + records.length + '건</p>';
+      html += table(heads, rows, aligns);
+    }
+    var plans = data.plans || [];
+    if (plans.length) {
+      var ph = ['날짜'];
+      if (showBranch) ph.push('지점');
+      ph = ph.concat(['작업내용', '상태']);
+      var pa = ['center'];
+      if (showBranch) pa.push('center');
+      pa = pa.concat(['left', 'center']);
+      var prow = plans.map(function (p) {
+        var cells = [koreanDate(p.date)];
+        if (showBranch) cells.push(String(p.branch || '').trim() || '(지점 미지정)');
+        return cells.concat([singleLineMemo(p.task) || '(작업내용 없음)', p.status || '예정']);
+      });
+      html += '<p style="font-size:10pt; font-weight:700; margin:12pt 0 4pt 0">예정작업 ' + plans.length + '건</p>';
+      html += table(ph, prow, pa);
+    }
+    var shot = records.filter(function (r) { return (r.photos || []).length; });
+    if (shot.length) {
+      html += '<p style="font-size:10pt; font-weight:700; margin:14pt 0 4pt 0">작업사진</p>';
+      shot.forEach(function (r) {
+        var label = koreanDate(r.date) + (showBranch ? ' · ' + (String(r.branch || '').trim() || '(지점 미지정)') : '');
+        html += photoBlock(label, singleLineMemo(r.memo), r.photos);
+      });
+    }
+    var planShot = plans.filter(function (p) { return (p.photos || []).length; });
+    if (planShot.length) {
+      html += '<p style="font-size:10pt; font-weight:700; margin:14pt 0 4pt 0">예정작업 사진</p>';
+      planShot.forEach(function (p) {
+        var label = koreanDate(p.date) + (showBranch ? ' · ' + (String(p.branch || '').trim() || '(지점 미지정)') : '');
+        html += photoBlock(label, singleLineMemo(p.task), p.photos);
+      });
+    }
+
+    return '<html><head><meta charset="utf-8"><title>' + esc(title) + '</title>' +
+      '<style>@page{size:A4;margin:10mm} table{border-collapse:collapse; width:100%; margin-bottom:4pt;}</style></head><body>' +
+      '<h1 style="font-size:20pt; margin:0 0 12pt 0">' + esc(title) + '</h1>' + html + '</body></html>';
+  }
+
+  function mockExportWorkWindow(filters) {
+    filters = filters || {};
+    var data = mockWorkWindowList(filters);
+    if (!data.records.length && !data.plans.length) {
+      return { ok: false, error: '인쇄할 작업창 내역이 없습니다.' };
+    }
+    var shots = data.records.concat(data.plans).reduce(function (n, r) { return n + (r.photos || []).length; }, 0);
+    return {
+      ok: true,
+      filename: mockWorkWindowDocName(data, filters),
+      mimeType: 'application/msword',
+      html: mockWorkWindowDocHtml(data),
+      count: data.records.length + data.plans.length,
+      photoCount: shots
+    };
+  }
+
 
   /* ================================================================
    * 2. 작은 도우미
@@ -4822,7 +4986,7 @@
     if (printBtn) printBtn.hidden = !admin;
 
     // 관리자 전용 버튼은 id 로도 한 번 더 확실히 숨긴다 (클래스 표시 + id 두 겹)
-    ['dayPlanAddBtn', 'topBranchManageBtn', 'branchManageBtn', 'calBranchManageBtn'].forEach(function (id) {
+    ['dayPlanAddBtn', 'dayPrintBtn', 'listPrintBtn', 'topBranchManageBtn', 'branchManageBtn', 'calBranchManageBtn'].forEach(function (id) {
       var node = $(id);
       if (node) node.hidden = !admin;
     });
@@ -5880,6 +6044,7 @@
     });
     $('dayPhotoBtn').addEventListener('click', registerPhotoForSelectedDate);
     $('dayPlanAddBtn').addEventListener('click', function () { openWorkScheduleModal(null, state.cal.selected); });
+    if ($('dayPrintBtn')) $('dayPrintBtn').addEventListener('click', printSelectedDayWindow);
     $('topBranchManageBtn').addEventListener('click', openBranchModal);
     $('branchClose').addEventListener('click', closeBranchModal);
     $('branchSave').addEventListener('click', saveBranchFromForm);
@@ -5992,6 +6157,7 @@
     $('searchBtn').addEventListener('click', function () { loadList(true); });
     $('exportBtn').addEventListener('click', onExport);
     $('exportFullBtn').addEventListener('click', onExportFull);
+    if ($('listPrintBtn')) $('listPrintBtn').addEventListener('click', printListWindow);
     $('resetBtn').addEventListener('click', function () {
       $('filterBranch').value = '';
       $('filterAuthor').value = '';
@@ -6785,6 +6951,60 @@
   /* ================================================================
    * 7-1. 워드 파일 출력
    * ============================================================== */
+  /* ---------- 📄 v74 — 작업창 인쇄 (🔒 관리자 이상) ----------
+   *   "작업사진등록에서 작업창엔 관리자는 인쇄기능넣어줘 / 예정도 인쇄할수있고 / 매장요청 인쇄하듯" (2026-12-04)
+   *   · 작업창(달력 아래 그 날 상세)의 [📄 인쇄] — 그 날 공사완료 업무일지 + 예정작업을 표와 사진으로
+   *   · 예정작업 카드의 [📄 인쇄] — 그 예정작업 하나만
+   *   · 전체 내역 조회의 [📄 인쇄] — 지금 기간·지점의 작업창을 한 문서로
+   *   매장 요청 인쇄와 같은 흐름(서버가 워드 .docx 를 만들고 saveFile 로 내려받는다).
+   * -------------------------------------------------------------- */
+  function printWorkWindow_(filters, title, sub, btn) {
+    if (!isAdmin()) { toast('작업창 인쇄는 관리자만 할 수 있습니다.', 'err'); return; }
+    if (btn) btn.disabled = true;
+    showLoading(title || '작업창 인쇄 준비 중…', sub || '공사완료 업무일지와 예정작업을 표로 담고 있어요');
+    API.exportWorkWindow(filters || {}).then(function (res) {
+      if (!res || res.ok === false) throw new Error((res && res.error) || '작업창 인쇄 파일을 만들지 못했습니다.');
+      saveFile(res);
+      hideLoading();
+      if (btn) btn.disabled = false;
+      toast('작업창을 워드 파일로 내려받았습니다. (' + (res.count || 0) + '건' +
+        (res.photoCount ? ' · 사진 ' + res.photoCount + '장' : '') + ')' +
+        (res.missingPhotos ? ' — 사진 ' + res.missingPhotos + '장은 불러오지 못해 빠졌습니다' : ''), 'ok');
+    }).catch(function (err) {
+      hideLoading();
+      if (btn) btn.disabled = false;
+      toast((err && err.message) || '작업창 인쇄 파일을 만들지 못했습니다.', 'err');
+    });
+  }
+
+  /** 📄 그 날 작업창(공사완료 업무일지 + 예정작업) 인쇄 */
+  function printSelectedDayWindow() {
+    var date = state.cal.selected || todayStr();
+    var branch = state.cal.branch || '';
+    printWorkWindow_({ date: date, branch: branch },
+      '작업창 인쇄 준비 중…',
+      koreanDate(date) + (branch ? ' · ' + branch : '') + ' 업무일지와 예정작업을 표로 담고 있어요',
+      $('dayPrintBtn'));
+  }
+
+  /** 📄 예정작업 하나만 인쇄 */
+  function printOneWorkSchedule(plan) {
+    if (!plan || !plan.id) { toast('인쇄할 예정작업을 찾지 못했습니다.', 'err'); return; }
+    printWorkWindow_({ id: plan.id },
+      '예정작업 인쇄 준비 중…',
+      (plan.branch || '지점 미지정') + ' · ' + koreanDate(plan.date) + ' 예정작업 하나를 담고 있어요');
+  }
+
+  /** 📄 전체 내역 조회 — 지금 기간·지점의 작업창 인쇄 */
+  function printListWindow() {
+    var f = currentFilters();
+    if (!f.from && !f.to) { toast('기간을 먼저 골라 주세요.', 'err'); return; }
+    printWorkWindow_({ from: f.from, to: f.to, branch: f.branch },
+      '작업창 인쇄 준비 중…',
+      (f.from || '') + ' ~ ' + (f.to || '') + (f.branch ? ' · ' + f.branch : '') + ' 작업창을 표로 담고 있어요',
+      $('listPrintBtn'));
+  }
+
   function onExport() {
     if (!isSuperAdmin()) { toast('전체 내역 출력은 최고관리자만 할 수 있습니다.', 'err'); return; }
     if (state.loading) return;
@@ -7954,6 +8174,14 @@
     }
 
     if (isAdmin()) {
+      // 📄 v74 — 이 예정작업 하나만 인쇄 (매장 요청 카드의 [📄 인쇄]와 같은 흐름)
+      var printBtn = el('button', 'do-work-print', '📄 인쇄');
+      printBtn.setAttribute('type', 'button');
+      printBtn.setAttribute('aria-label', '이 예정작업 하나만 워드로 인쇄');
+      printBtn.setAttribute('title', '이 예정작업 하나만 A4 표 워드(.docx)로 내려받습니다 (날짜·지점·작업내용·사진 6×4cm)');
+      printBtn.addEventListener('click', function () { printOneWorkSchedule(plan); });
+      actions.appendChild(printBtn);
+
       var editBtn = el('button', 'edit do-work-edit', '✏️ 수정');
       editBtn.setAttribute('type', 'button');
       editBtn.setAttribute('aria-label', '이 예정작업 수정');

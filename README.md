@@ -9,7 +9,7 @@
 - 예전 사진(구글 드라이브)은 주소 그대로 보입니다.
 - 앱은 아래 NAS API 와 통신합니다.
   `https://dsnine.i234.me:5001/wp`
-  - 조회 `GET ?action=list|calendarbundle|calendar|workschedules|storerequests|export|exportrequests|exportrequest|drivestatus|uploadtoken`
+  - 조회 `GET ?action=list|calendarbundle|calendar|workschedules|storerequests|export|exportrequests|exportrequest|exportworkwindow|drivestatus|uploadtoken`
   - 사진 빠른 업로드 `POST` `action=startDriveLink|pollDriveLink|getUploadToken|attachPhotoIds` (사진은 폰에서 구글 드라이브로 직접)
   - 저장 `POST` (JSON body, `Content-Type: text/plain`)
   - **DB 백업·복원(최고관리자만)** `GET ?action=dbinfo|dbbackup[&raw=1]` · `POST action=dbrestore` (base64 `.db`)
