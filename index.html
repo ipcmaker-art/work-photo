@@ -4718,6 +4718,8 @@
     state.listSearched = false;
     state.listBranchCache = {};
     state.listBranchLoading = {};
+    // 🖥️ v73 — 로그아웃하면 받아 둔 영수증 장부 묶음(지출내역)도 메모리에서 지운다
+    state.listLedgerGroups = [];
     state.records = [];
     state.cal.loading = false;
     state.cal.syncing = false;
@@ -5764,6 +5766,7 @@
     state.listDirty = true;
     state.listBranchCache = {};
     state.listBranchLoading = {};
+    state.listLedgerGroups = [];   // 🖥️ v73 — 다음 조회에서 지출내역도 새로 받는다
   }
 
   function setQuickRange(kind) {
