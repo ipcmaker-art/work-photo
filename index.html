@@ -424,7 +424,7 @@
    * v73 (2026-12-03) — 📋 전체 내역 조회 '전체 상세' 펼침 (최고관리자 전용)
    *   부장님 지시: "전체조회에 조회하기 누르면 나만 전체상세 워드출력물처럼 바로 내용보이게"
    *   날짜·지점명·작성자 → 작업내용 → 지출내역(영수증 장부) → 소요자재·작업인원·작업소요시간·노무비
-   *   → 작업사진 한 줄 3장 (누르면 원본 크게 보기). 접지 않고 처음부터 모두 펼쳐 보인다.
+   *   → 작업사진 한 줄 5장 (누르면 원본 크게 보기). 접지 않고 처음부터 모두 펼쳐 보인다. (v73.3에서 3장 → 5장)
    * ============================================================== */
   /* 카드 틀은 기존 .record 를 그대로 쓰고(다른 화면·시험과 같은 class), 왼쪽 색 띠와 머리줄만 더한다 */
   .record[data-lf-card]{border-left:3px solid var(--brand);}
@@ -440,15 +440,18 @@
   .lf-fact{font-size:12.5px; color:#344054; background:#f8fafc; border:1px solid #eef2f7; border-radius:9px; padding:6px 9px; min-width:0;}
   .lf-fact .k{display:block; font-size:10.5px; font-weight:800; color:#667085; margin-bottom:1px;}
   .lf-fact .v{font-weight:700; color:#101828; white-space:pre-wrap; word-break:break-word;}
-  .lf-photos{display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:6px; margin-top:11px;}
-  .lf-photo{position:relative; padding:0; border-radius:9px; overflow:hidden; background:#eef1f5; aspect-ratio:4 / 3; display:block;}
+  /* v73.3 (2026-12-03 부장님 "사진이 너무크다 / 더 작게 해서 한줄에 5장씩") — 한 줄 5장, 폰 390px에서도 5장 */
+  .lf-photos{display:grid; grid-template-columns:repeat(5, minmax(0, 1fr)); gap:4px; margin-top:11px;}
+  .lf-photo{position:relative; padding:0; border-radius:7px; overflow:hidden; background:#eef1f5; aspect-ratio:4 / 3; display:block;}
   .lf-photo img{width:100%; height:100%; object-fit:cover; display:block;}
   .lf-photo:active{opacity:.85;}
   .lf-photo-count{font-size:11px; font-weight:800; color:#667085; margin:9px 0 0;}
   .lf-photo-count b{color:#101828;}
   @media (min-width:640px){
-    /* PC — 카드 폭을 셋으로 나눠 워드 출력물(사진 6cm × 3장)과 같은 비율로 크게 */
+    /* PC — 네 칸 요약은 한 줄에, 사진은 그대로 한 줄 5장(간격만 조금 넓게) */
     .lf-facts{grid-template-columns:repeat(4, minmax(0, 1fr));}
+    .lf-photos{gap:6px;}
+    .lf-photo{border-radius:8px;}
   }
   /* 지출내역 표 — 상세 보기 창(.rec-ledger)과 같은 모양, 칸이 좁으면 가로로 스크롤 */
   .lf-card .rec-ledger{margin-top:2px;}
@@ -1654,7 +1657,7 @@
   var IS_REMOTE = !IS_GAS && !IS_PREVIEW && !!APPS_SCRIPT_URL;
   var REMOTE_TIMEOUT = 90000;          // 조회 응답 대기 (ms)
   var REMOTE_UPLOAD_TIMEOUT = 240000;  // 사진 등록·워드 출력 대기 (ms)
-  var APP_VERSION = 'v73';  // 화면 버전 — 배포할 때마다 올린다 (v63: 사진 2400×1800·품질 0.88 · v64: 다중 기기 로그인 — 통신 오류로 로그인이 풀리지 않게 · v65: 폰 사진 전체 다운로드 — 미리 받아 한꺼번에 저장 · v66: 폰에서는 저장 폴더 고르기를 건너뛰고 바로 폰 저장 창으로 · v67: PC 폴더 저장과 폰 준비 모두 상한 32장까지 전부 동시(대기 없음) · v68: 폰도 중간 선택 창 없이 받은 즉시 바로 일괄 저장 · v69: 상세창에 [📥 전체 저장] 옆 [📲 사진 공유] 버튼 두 개 — 누르면 미리 받아 곧바로 공유 시트 · v70: 상세창을 열 때 사진을 조용히 미리 받아 두어 [📲 사진 공유]가 중간 창 없이 곧바로 열리고, 10장이 넘으면 10장씩 나눠 앞 묶음부터 바로 공유 → 남은 장은 [📲 남은 N장 이어서 공유] 버튼 하나로 · v71: 버튼 세 개 — [📥 전체 다운로드]는 폴더 창 없이 바로 저장, [📁 폴더 저장]은 안드로이드 크롬(앱 포함)·PC 크롬에서 startIn:'downloads'로 폴더를 골라 32장 동시 저장, [📲 사진 공유]는 v70 그대로 · v72: 최고관리자 전용 [💾 DB 백업·복원] — 나스 DB 전체를 .db 파일로 내려받고, 그 파일로 되돌리기(무결성 검사 통과 때만 · 직전 DB 는 나스에 안전 복사본) · v73: 최고관리자만 [📋 전체 내역 조회]에서 [🔍 조회하기]를 누르면 전체 상세 워드출력물처럼 날짜·지점·작성자·작업내용·지출내역(영수증 장부)·소요자재·작업인원·작업소요시간·노무비와 작업사진을 한 줄 3장으로 접지 않고 바로 펼쳐 보여 줌)
+  var APP_VERSION = 'v73.3';  // 화면 버전 — 배포할 때마다 올린다 (v63: 사진 2400×1800·품질 0.88 · v64: 다중 기기 로그인 — 통신 오류로 로그인이 풀리지 않게 · v65: 폰 사진 전체 다운로드 — 미리 받아 한꺼번에 저장 · v66: 폰에서는 저장 폴더 고르기를 건너뛰고 바로 폰 저장 창으로 · v67: PC 폴더 저장과 폰 준비 모두 상한 32장까지 전부 동시(대기 없음) · v68: 폰도 중간 선택 창 없이 받은 즉시 바로 일괄 저장 · v69: 상세창에 [📥 전체 저장] 옆 [📲 사진 공유] 버튼 두 개 — 누르면 미리 받아 곧바로 공유 시트 · v70: 상세창을 열 때 사진을 조용히 미리 받아 두어 [📲 사진 공유]가 중간 창 없이 곧바로 열리고, 10장이 넘으면 10장씩 나눠 앞 묶음부터 바로 공유 → 남은 장은 [📲 남은 N장 이어서 공유] 버튼 하나로 · v71: 버튼 세 개 — [📥 전체 다운로드]는 폴더 창 없이 바로 저장, [📁 폴더 저장]은 안드로이드 크롬(앱 포함)·PC 크롬에서 startIn:'downloads'로 폴더를 골라 32장 동시 저장, [📲 사진 공유]는 v70 그대로 · v72: 최고관리자 전용 [💾 DB 백업·복원] — 나스 DB 전체를 .db 파일로 내려받고, 그 파일로 되돌리기(무결성 검사 통과 때만 · 직전 DB 는 나스에 안전 복사본) · v73: 최고관리자만 [📋 전체 내역 조회]에서 [🔍 조회하기]를 누르면 전체 상세 워드출력물처럼 날짜·지점·작성자·작업내용·지출내역(영수증 장부)·소요자재·작업인원·작업소요시간·노무비와 작업사진을 한 줄 3장으로 접지 않고 바로 펼쳐 보여 줌 · v73.3: 그 사진을 한 줄 5장으로 더 작게 (누르면 크게 보기))
   // 사진 장수 제한 없음 (2026-11-27 지시: "제한은 없애") — 파일 한 장 크기만 본다
   var MAX_FILE_MB = 25;
   var PHOTO_W = 2400;       // 저장할 사진 가로(픽셀) — v63(2026-12-02): NAS 로 옮겨 여유가 생겨 800×600 → 2400×1800
@@ -6629,7 +6632,7 @@
    *   부장님 지시: "작업사진 전체조회에 조회하기 누르면 나만 전체상세 워드출력물처럼 바로 내용보이게"
    *   차례는 [📄 전체 상세 워드 출력]과 같다 —
    *     날짜·지점명·작성자 → 작업내용 → 지출내역(영수증 장부 표) →
-   *     소요자재 · 작업인원 · 작업소요시간 · 노무비 → 작업사진(한 줄 3장, 누르면 원래 크기)
+   *     소요자재 · 작업인원 · 작업소요시간 · 노무비 → 작업사진(한 줄 5장, 누르면 원래 크기)
    *   접지 않고 조회 직후 전부 펼쳐지며, ✏️ 수정 · 🗑️ 삭제는 기존 그대로 둔다.
    * ============================================================== */
 
@@ -6669,7 +6672,7 @@
     return html;
   }
 
-  /** 작업사진 — 한 줄 3장 격자, 누르면 openLightbox 로 원래 크게 */
+  /** 작업사진 — 한 줄 5장 격자, 누르면 openLightbox 로 원래 크게 */
   function lfPhotoGridHtml_(ri, photos) {
     photos = photos || [];
     if (!photos.length) return '';
