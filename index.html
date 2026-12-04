@@ -241,6 +241,21 @@
     #panel-requests > .period-bar .period-sep{font-size:11px;}
     #panel-requests > .period-bar #reqSearch{flex:0 0 auto; padding:7px 9px; font-size:12px;}
   }
+  /* v74.4 — 📅 일정 및 사진등록: 폰에서도 1줄 [시작일] ~ [종료일] [🔍 조회], 2줄 [전체 지점 ▾] [📄 일지출력].
+     v74.3 의 📝 매장 요청과 같은 방식 — 날짜 두 칸이 남는 폭을 똑같이 나눠 갖고 글자·여백만 줄여
+     'YYYY. MM. DD.' 가 잘리지 않게 한다. (다른 탭의 배치는 그대로 둔다) */
+  @media (max-width:560px){
+    #panel-calendar > .period-bar .pb-row:first-child{flex-wrap:nowrap;}
+    #panel-calendar > .period-bar .pb-dates{flex:1 1 auto; min-width:0; flex-wrap:nowrap;}
+    #panel-calendar > .period-bar .pb-dates input[type="date"]{
+      flex:1 1 0; width:0; min-width:0; padding:1px 2px; font-size:12px; letter-spacing:-.4px;
+    }
+    #panel-calendar > .period-bar .period-sep{font-size:11px;}
+    #panel-calendar > .period-bar #calSearch{flex:0 0 auto; padding:7px 9px; font-size:12px;}
+    #panel-calendar > .period-bar .pb-row-2{flex-wrap:nowrap;}
+    #panel-calendar > .period-bar .cal-actions .cal-branch-pick{flex:1 1 auto; width:auto; max-width:none; min-width:0;}
+    #panel-calendar > .period-bar .cal-actions .btn-period.print{flex:0 0 auto; min-width:0; margin-left:0;}
+  }
   /* v74.3 — 더블클릭/더블탭으로 내려올 때 붙어 있는 탭 줄에 제목이 가리지 않게 */
   #dayCard, #reqDayCard{scroll-margin-top:64px;}
 
@@ -347,6 +362,8 @@
   .cal-num{font-size:12.5px; font-weight:800; color:#344054; line-height:1.15;}
   .cal-cell.sun .cal-num{color:#d92d20;} .cal-cell.sat .cal-num{color:var(--brand);}
   .cal-cell.today .cal-num{color:var(--brand);}
+  /* v74.4 — 법정공휴일은 일요일과 같은 빨간색 (토요일과 겹치면 공휴일 빨강이 이긴다) */
+  .cal-cell.holiday .cal-num{color:#d92d20;}
   .cal-badge{
     display:flex; align-items:flex-start; gap:1px; width:fit-content; max-width:100%;
     font-size:8.8px; line-height:1.25; padding:1px 2px; border-radius:5px;
@@ -950,6 +967,8 @@
     .cal-card{background:#111418; border-color:#2a2f3a;}
     .cal-cell.selected{background:#17233f;}
     .cal-num{color:#c9d2e3;}
+    /* v74.4 — 어두운 화면에서도 공휴일은 빨갛게 */
+    .cal-cell.holiday .cal-num{color:#f97066;}
     .cal-badge.photo{background:#12312a; color:#6ee7b7;}
     .cal-badge.plan{background:#3b2a10; color:#fcd34d;}
     .cal-badge.plan.done{background:#232833; color:#98a2b3;}
@@ -1147,20 +1166,21 @@
         <div class="cal-summary" id="calSummary"></div>
       </div>
 
-      <!-- v53 — 달력 아래: 날짜 지정 · 지점 · 🔍 조회 · 📄 일지출력 -->
-      <div class="period-bar" role="group" aria-label="날짜 지정 · 지점 · 조회 · 일지출력">
+      <!-- v53 — 달력 아래: 날짜 지정 · 조회 · 지점 · 일지출력
+           v74.4(2026-12-05 지시) — 1줄 [시작일] ~ [종료일] [🔍 조회] · 2줄 [전체 지점 ▾] [📄 일지출력] -->
+      <div class="period-bar" role="group" aria-label="날짜 지정 · 조회 · 지점 · 일지출력">
         <div class="pb-row">
           <div class="pb-dates">
             <input type="date" id="calFrom" aria-label="시작일">
             <span class="period-sep">~</span>
             <input type="date" id="calTo" aria-label="종료일">
           </div>
+          <button type="button" class="btn-period search" id="calSearch" title="이 기간으로 달력을 맞추고 내역을 조회합니다">🔍 조회</button>
+        </div>
+        <div class="pb-row pb-row-2 cal-actions">
           <select class="cal-branch-pick" id="calBranchPick" aria-label="지점 선택" title="지점을 고르면 달력·요약·날짜 상세·인쇄가 그 지점만 보여 줍니다">
             <option value="">전체 지점</option>
           </select>
-        </div>
-        <div class="pb-row pb-row-2 cal-actions">
-          <button type="button" class="btn-period search" id="calSearch" title="이 기간으로 달력을 맞추고 내역을 조회합니다">🔍 조회</button>
           <button type="button" class="btn-period print" id="calPrint" title="지점과 기간을 골라 공사완료 업무일지를 워드(.docx)로 내려받습니다 (사진 없음, 날짜 오름차순 = 1일부터)">📄 일지출력</button>
         </div>
       </div>
@@ -1686,7 +1706,7 @@
   var IS_REMOTE = !IS_GAS && !IS_PREVIEW && !!APPS_SCRIPT_URL;
   var REMOTE_TIMEOUT = 90000;          // 조회 응답 대기 (ms)
   var REMOTE_UPLOAD_TIMEOUT = 240000;  // 사진 등록·워드 출력 대기 (ms)
-  var APP_VERSION = 'v74.3';  // 화면 버전 — 배포할 때마다 올린다 (v63: 사진 2400×1800·품질 0.88 · v64: 다중 기기 로그인 — 통신 오류로 로그인이 풀리지 않게 · v65: 폰 사진 전체 다운로드 — 미리 받아 한꺼번에 저장 · v66: 폰에서는 저장 폴더 고르기를 건너뛰고 바로 폰 저장 창으로 · v67: PC 폴더 저장과 폰 준비 모두 상한 32장까지 전부 동시(대기 없음) · v68: 폰도 중간 선택 창 없이 받은 즉시 바로 일괄 저장 · v69: 상세창에 [📥 전체 저장] 옆 [📲 사진 공유] 버튼 두 개 — 누르면 미리 받아 곧바로 공유 시트 · v70: 상세창을 열 때 사진을 조용히 미리 받아 두어 [📲 사진 공유]가 중간 창 없이 곧바로 열리고, 10장이 넘으면 10장씩 나눠 앞 묶음부터 바로 공유 → 남은 장은 [📲 남은 N장 이어서 공유] 버튼 하나로 · v71: 버튼 세 개 — [📥 전체 다운로드]는 폴더 창 없이 바로 저장, [📁 폴더 저장]은 안드로이드 크롬(앱 포함)·PC 크롬에서 startIn:'downloads'로 폴더를 골라 32장 동시 저장, [📲 사진 공유]는 v70 그대로 · v72: 최고관리자 전용 [💾 DB 백업·복원] — 나스 DB 전체를 .db 파일로 내려받고, 그 파일로 되돌리기(무결성 검사 통과 때만 · 직전 DB 는 나스에 안전 복사본) · v73: 최고관리자만 [📋 전체 내역 조회]에서 [🔍 조회하기]를 누르면 전체 상세 워드출력물처럼 날짜·지점·작성자·작업내용·지출내역(영수증 장부)·소요자재·작업인원·작업소요시간·노무비와 작업사진을 한 줄 3장으로 접지 않고 바로 펼쳐 보여 줌 · v73.3: 그 사진을 한 줄 5장으로 더 작게 (누르면 크게 보기) · v74: 관리자 이상 [📄 인쇄] — 작업창(공사완료 업무일지+예정작업)과 예정작업 카드, 전체 내역 조회에서 매장 요청 인쇄처럼 A4 표 워드(사진 6×4cm)로 인쇄 · v74.2: 예정작업뿐 아니라 **완료된 업무일지 카드**(달력 아래 날짜 상세·전체 내역 조회)에도 관리자 이상 [📄 인쇄] — 그 업무일지 하나만 워드로 · v74.3: 달력 날짜 칸을 두 번 누르면(PC 더블클릭·폰 더블탭) 그 날짜 상세 카드로 스크롤 — [📝 매장 요청] 달력은 그 날짜로 매장 요청 등록 창이 열리고, 폰에서도 [시작일] ~ [종료일] [🔍 조회] 가 한 줄)
+  var APP_VERSION = 'v74.4';  // 화면 버전 — 배포할 때마다 올린다 (v63: 사진 2400×1800·품질 0.88 · v64: 다중 기기 로그인 — 통신 오류로 로그인이 풀리지 않게 · v65: 폰 사진 전체 다운로드 — 미리 받아 한꺼번에 저장 · v66: 폰에서는 저장 폴더 고르기를 건너뛰고 바로 폰 저장 창으로 · v67: PC 폴더 저장과 폰 준비 모두 상한 32장까지 전부 동시(대기 없음) · v68: 폰도 중간 선택 창 없이 받은 즉시 바로 일괄 저장 · v69: 상세창에 [📥 전체 저장] 옆 [📲 사진 공유] 버튼 두 개 — 누르면 미리 받아 곧바로 공유 시트 · v70: 상세창을 열 때 사진을 조용히 미리 받아 두어 [📲 사진 공유]가 중간 창 없이 곧바로 열리고, 10장이 넘으면 10장씩 나눠 앞 묶음부터 바로 공유 → 남은 장은 [📲 남은 N장 이어서 공유] 버튼 하나로 · v71: 버튼 세 개 — [📥 전체 다운로드]는 폴더 창 없이 바로 저장, [📁 폴더 저장]은 안드로이드 크롬(앱 포함)·PC 크롬에서 startIn:'downloads'로 폴더를 골라 32장 동시 저장, [📲 사진 공유]는 v70 그대로 · v72: 최고관리자 전용 [💾 DB 백업·복원] — 나스 DB 전체를 .db 파일로 내려받고, 그 파일로 되돌리기(무결성 검사 통과 때만 · 직전 DB 는 나스에 안전 복사본) · v73: 최고관리자만 [📋 전체 내역 조회]에서 [🔍 조회하기]를 누르면 전체 상세 워드출력물처럼 날짜·지점·작성자·작업내용·지출내역(영수증 장부)·소요자재·작업인원·작업소요시간·노무비와 작업사진을 한 줄 3장으로 접지 않고 바로 펼쳐 보여 줌 · v73.3: 그 사진을 한 줄 5장으로 더 작게 (누르면 크게 보기) · v74: 관리자 이상 [📄 인쇄] — 작업창(공사완료 업무일지+예정작업)과 예정작업 카드, 전체 내역 조회에서 매장 요청 인쇄처럼 A4 표 워드(사진 6×4cm)로 인쇄 · v74.2: 예정작업뿐 아니라 **완료된 업무일지 카드**(달력 아래 날짜 상세·전체 내역 조회)에도 관리자 이상 [📄 인쇄] — 그 업무일지 하나만 워드로 · v74.3: 달력 날짜 칸을 두 번 누르면(PC 더블클릭·폰 더블탭) 그 날짜 상세 카드로 스크롤 — [📝 매장 요청] 달력은 그 날짜로 매장 요청 등록 창이 열리고, 폰에서도 [시작일] ~ [종료일] [🔍 조회] 가 한 줄) · v74.4: 📅 달력 아래 조회 줄을 2줄로 — 1줄 [시작일] ~ [종료일] [🔍 조회], 2줄 [전체 지점 ▾] [📄 일지출력] · 로그인하면 첫 화면이 탭 줄부터 보이게(한 번만, 헤더는 위로 스크롤하면 그대로) · 달력 날짜에 우리나라 법정공휴일(2024~2030, 대체공휴일·선거일 포함)을 일요일처럼 빨간색으로
   // 사진 장수 제한 없음 (2026-11-27 지시: "제한은 없애") — 파일 한 장 크기만 본다
   var MAX_FILE_MB = 25;
   var PHOTO_W = 2400;       // 저장할 사진 가로(픽셀) — v63(2026-12-02): NAS 로 옮겨 여유가 생겨 800×600 → 2400×1800
@@ -3847,6 +3867,33 @@
     var m = String(stamp || '').match(/(\d{1,2}):(\d{2})/);
     return m ? pad(Number(m[1])) + ':' + m[2] : '';
   }
+
+  /* 🇰🇷 v74.4 (2026-12-05 지시) — 우리나라 법정공휴일 (2024~2030)
+     · 신정 1/1 · 설날 연휴 · 삼일절 3/1 · 부처님오신날(음력 4/8) · 어린이날 5/5 · 현충일 6/6
+       · 광복절 8/15 · 추석 연휴 · 개천절 10/3 · 한글날 10/9 · 성탄절 12/25
+       + 2026년부터 공휴일이 된 노동절 5/1 · 제헌절 7/17 (2026.4.28 관공서의 공휴일에 관한 규정 개정)
+     · 대체공휴일과 알려진 공직선거일(2024 총선 · 2025 대선 · 2026 지방선거 · 2028 총선) 포함.
+       설날·추석 연휴와 부처님오신날은 음력이라 해마다 날짜가 다르다.
+     · 2024~2028년은 우주항공청·한국천문연구원 월력요항과 인사혁신처 공휴일 자료로 맞췄고,
+       2029~2030년은 같은 규칙(대체공휴일 = 겹친 공휴일 다음의 첫 평일)으로 계산한 값이다.
+     · 이 표에 없는 해는 표시하지 않는다(공휴일이 없다는 뜻이 아니라 자료를 넣지 않은 것). */
+  var KR_HOLIDAYS = {
+    '2024': {'01-01': '신정', '02-09': '설 연휴', '02-10': '설날', '02-11': '설 연휴', '02-12': '대체공휴일', '03-01': '삼일절', '04-10': '국회의원선거', '05-05': '어린이날', '05-06': '대체공휴일', '05-15': '부처님오신날', '06-06': '현충일', '08-15': '광복절', '09-16': '추석 연휴', '09-17': '추석', '09-18': '추석 연휴', '10-01': '임시공휴일', '10-03': '개천절', '10-09': '한글날', '12-25': '성탄절'},
+    '2025': {'01-01': '신정', '01-27': '임시공휴일', '01-28': '설 연휴', '01-29': '설날', '01-30': '설 연휴', '03-01': '삼일절', '03-03': '대체공휴일', '05-05': '어린이날', '05-06': '대체공휴일', '06-03': '대통령선거', '06-06': '현충일', '08-15': '광복절', '10-03': '개천절', '10-05': '추석 연휴', '10-06': '추석', '10-07': '추석 연휴', '10-08': '대체공휴일', '10-09': '한글날', '12-25': '성탄절'},
+    '2026': {'01-01': '신정', '02-16': '설 연휴', '02-17': '설날', '02-18': '설 연휴', '03-01': '삼일절', '03-02': '대체공휴일', '05-01': '노동절', '05-05': '어린이날', '05-24': '부처님오신날', '05-25': '대체공휴일', '06-03': '지방선거', '06-06': '현충일', '07-17': '제헌절', '08-15': '광복절', '08-17': '대체공휴일', '09-24': '추석 연휴', '09-25': '추석', '09-26': '추석 연휴', '10-03': '개천절', '10-05': '대체공휴일', '10-09': '한글날', '12-25': '성탄절'},
+    '2027': {'01-01': '신정', '02-06': '설 연휴', '02-07': '설날', '02-08': '설 연휴', '02-09': '대체공휴일', '03-01': '삼일절', '05-01': '노동절', '05-03': '대체공휴일', '05-05': '어린이날', '05-13': '부처님오신날', '06-06': '현충일', '07-17': '제헌절', '07-19': '대체공휴일', '08-15': '광복절', '08-16': '대체공휴일', '09-14': '추석 연휴', '09-15': '추석', '09-16': '추석 연휴', '10-03': '개천절', '10-04': '대체공휴일', '10-09': '한글날', '10-11': '대체공휴일', '12-25': '성탄절', '12-27': '대체공휴일'},
+    '2028': {'01-01': '신정', '01-26': '설 연휴', '01-27': '설날', '01-28': '설 연휴', '03-01': '삼일절', '04-12': '국회의원선거', '05-01': '노동절', '05-02': '부처님오신날', '05-05': '어린이날', '06-06': '현충일', '07-17': '제헌절', '08-15': '광복절', '10-02': '추석 연휴', '10-03': '추석', '10-04': '추석 연휴', '10-05': '대체공휴일', '10-09': '한글날', '12-25': '성탄절'},
+    '2029': {'01-01': '신정', '02-12': '설 연휴', '02-13': '설날', '02-14': '설 연휴', '03-01': '삼일절', '05-01': '노동절', '05-05': '어린이날', '05-07': '대체공휴일', '05-20': '부처님오신날', '05-21': '대체공휴일', '06-06': '현충일', '07-17': '제헌절', '08-15': '광복절', '09-21': '추석 연휴', '09-22': '추석', '09-23': '추석 연휴', '09-24': '대체공휴일', '10-03': '개천절', '10-09': '한글날', '12-25': '성탄절'},
+    '2030': {'01-01': '신정', '02-02': '설 연휴', '02-03': '설날', '02-04': '설 연휴', '02-05': '대체공휴일', '03-01': '삼일절', '05-01': '노동절', '05-05': '어린이날', '05-06': '대체공휴일', '05-09': '부처님오신날', '06-06': '현충일', '07-17': '제헌절', '08-15': '광복절', '09-11': '추석 연휴', '09-12': '추석', '09-13': '추석 연휴', '10-03': '개천절', '10-09': '한글날', '12-25': '성탄절'}
+  };
+  // 'YYYY-MM-DD' 가 우리나라 법정공휴일이면 이름, 아니면 빈 값
+  function krHolidayName(dateStr) {
+    var s = String(dateStr || '');
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return '';
+    var table = KR_HOLIDAYS[s.substring(0, 4)];
+    if (!table) return '';
+    return table[s.substring(5, 10)] || '';
+  }
   function esc(s) {
     return String(s == null ? '' : s)
       .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
@@ -4864,6 +4911,8 @@
     $('loginScreen').hidden = false;
     $('loginPin').value = '';
     loginError(message || '');
+    // 다시 로그인하면 첫 화면 위치(탭 줄부터)를 한 번 더 맞춘다 (v74.4)
+    firstViewScrolled = false;
     try { $('loginPin').focus(); } catch (ignore) {}
   }
 
@@ -4996,6 +5045,33 @@
     switchTab('calendar');
     // 📸 지난번에 못 올린 사진이 있으면 남은 것부터 이어 올린다 (화면은 막지 않는다)
     uploadResume();
+    // v74.4 — 첫 화면은 탭 줄부터 (헤더는 위로 올리면 그대로 보인다)
+    scrollToTabsOnce();
+  }
+
+  /* 📍 v74.4 (2026-12-05 지시) — 로그인·세션 복원 직후 첫 화면에서 탭 줄을 화면 맨 위에 맞춘다.
+     · 상단 회사 헤더·로그인 정보는 지우지 않는다 — 위로 스크롤하면 그대로 보인다.
+     · 로그인(또는 앱 처음 열기) 때 **한 번만** 움직인다. 그 뒤 사용자가 스크롤하거나
+       다른 탭·날짜로 옮겼을 때는 다시 튀지 않는다(늦게 도착한 자료로도 다시 잡지 않는다). */
+  var firstViewScrolled = false;
+  function scrollToTabsOnce() {
+    if (firstViewScrolled) return;
+    firstViewScrolled = true;
+    var run = function () {
+      var tabs = $('tabs');
+      if (!tabs || typeof tabs.getBoundingClientRect !== 'function') return;
+      var docTop = (typeof window.pageYOffset === 'number' ? window.pageYOffset : 0) ||
+                   (document.documentElement ? document.documentElement.scrollTop : 0) || 0;
+      var top = tabs.getBoundingClientRect().top + docTop;
+      var target = Math.max(0, Math.round(top - 6));   // 붙어 있는 탭 줄(sticky top:6px)의 자리
+      try { if (typeof window.scrollTo === 'function') window.scrollTo(0, target); } catch (ignore) {}
+    };
+    // 헤더 높이·달력이 다 그려진 다음에 한 번만 — 화면 두 번 그린 뒤로 미룬다
+    if (typeof window.requestAnimationFrame === 'function') {
+      window.requestAnimationFrame(function () { window.requestAnimationFrame(run); });
+    } else {
+      setTimeout(run, 0);
+    }
   }
 
   // 권한에 따라 화면 정리 — 직원은 사진 등록·본인 글 수정만 (나머지는 숨긴다)
@@ -8049,13 +8125,16 @@
     for (var d = 1; d <= total; d++) {
       var dateStr = cal.month + '-' + pad(d);
       var dow = weekdayOf(dateStr);
+      var holiday = krHolidayName(dateStr);   // v74.4 — 법정공휴일은 빨간색
       var cls = 'cal-cell' + (dow === 0 ? ' sun' : (dow === 6 ? ' sat' : ''));
+      if (holiday) cls += ' holiday';
       if (dateStr === today) cls += ' today';
       if (dateStr === cal.selected) cls += ' selected';
       var cell = el('button', cls);
       cell.setAttribute('type', 'button');
       cell.setAttribute('data-date', dateStr);
-      cell.setAttribute('aria-label', formatDateLabel(dateStr));
+      cell.setAttribute('aria-label', formatDateLabel(dateStr) + (holiday ? ' · ' + holiday : ''));
+      if (holiday) cell.setAttribute('title', holiday);
       cell.appendChild(el('span', 'cal-num', String(d)));
 
       // 작업사진(등록기록)과 작업 일정(작업일정 시트)만 — 기간 안의 날짜만, 아이콘 + 지점명으로
@@ -8894,13 +8973,16 @@
     for (var d = 1; d <= total; d++) {
       var dateStr = req.month + '-' + pad(d);
       var dow = weekdayOf(dateStr);
+      var holiday = krHolidayName(dateStr);   // v74.4 — 법정공휴일은 빨간색
       var cls = 'cal-cell' + (dow === 0 ? ' sun' : (dow === 6 ? ' sat' : ''));
+      if (holiday) cls += ' holiday';
       if (dateStr === today) cls += ' today';
       if (dateStr === req.selected) cls += ' selected';
       var cell = el('button', cls);
       cell.setAttribute('type', 'button');
       cell.setAttribute('data-date', dateStr);
-      cell.setAttribute('aria-label', formatDateLabel(dateStr));
+      cell.setAttribute('aria-label', formatDateLabel(dateStr) + (holiday ? ' · ' + holiday : ''));
+      if (holiday) cell.setAttribute('title', holiday);
       cell.appendChild(el('span', 'cal-num', String(d)));
 
       var plans = requestsOn(dateStr).filter(function (s) {
@@ -11177,6 +11259,8 @@
       applyBranchInputMode: applyBranchInputMode,
       branchChoiceProblem_: branchChoiceProblem_,
       rememberBranchLegacy_: rememberBranchLegacy_,
+      // 🇰🇷 v74.4 — 달력 공휴일 표시 확인용 (2024~2030 법정공휴일 이름)
+      krHolidayName: krHolidayName,
       // 🔒 v58 — 새 비밀번호는 영문+숫자+특수문자 모두 (기존 계정 로그인은 그대로)
       passwordPolicyProblem: passwordPolicyProblem,
       // 🧪 v60 — 로그아웃·재로그인 사이에 **늦게 도착하는 옛 세션 응답**을 흉내 낼 때 쓴다 (미리보기 전용)
